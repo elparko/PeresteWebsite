@@ -9,15 +9,25 @@ export interface ResearchItem {
   alt?: string;
   /* The animated text-art piece for the tile, with `alt` as its label. `image` is the still
      shown when scripts are off. */
-  glyph?: "open-capsule" | "dose-steps" | "atlas-units" | "atlas-kinds" | "advice-reply" | "advice-seam";
+  glyph?: "open-capsule" | "dose-steps" | "atlas-units" | "atlas-kinds" | "advice-reply" | "advice-seam" | "dose-probe" | "looped-passes" | "cue-shift" | "danger-control";
   /* A second piece under review: the research index shows it in place of `glyph`. */
-  glyphIndex?: "open-capsule" | "dose-steps" | "atlas-units" | "atlas-kinds" | "advice-reply" | "advice-seam";
+  glyphIndex?: "open-capsule" | "dose-steps" | "atlas-units" | "atlas-kinds" | "advice-reply" | "advice-seam" | "dose-probe" | "looped-passes" | "cue-shift" | "danger-control";
   altIndex?: string;
 }
 
 /* The published research, newest first. One list feeds the home page band and
    the research index, so the two never disagree. */
 export const researchItems: ResearchItem[] = [
+  {
+    href: "/research/dose-error-probe/",
+    models: "Qwen3-8B · Qwen3-8B-Base",
+    title: "Can a language model tell when its own medication dose is wrong?",
+    line: "Two-thirds of FDA dosing rules are already in the base model, yet adjusted-patient accuracy collapses from 34.9% in a short note to 7.3% in a FHIR bundle. Paired fine-tuning restores modifier routing on unseen drug classes but over-adjusts controls.",
+    date: "2026-11-28",
+    kind: "Study",
+    alt: "A hospital dosing order crossing a kidney-function warning, comparing the model's self-check probability against its internal error probe across note and FHIR chart formats.",
+    glyph: "dose-probe",
+  },
   {
     href: "/research/what-a-model-learned-about-a-dose/",
     models: "Qwen3-8B",

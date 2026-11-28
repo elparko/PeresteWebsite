@@ -1,10 +1,10 @@
 ---
 title: "Can a language model tell when its own medication dose is wrong?"
-description: "We tested Qwen3-8B on 2,391 FDA-label dosing questions. Asking the model to check its own answer missed every wrongly refused drug, while reading its internal state caught them, and two-thirds of the rules were already stored in the base model before chat tuning."
-date: 2026-11-27
+description: "Across 2,391 FDA-label dosing questions and 3,072 realistic EHR and FHIR chart evaluations on Qwen3-8B, two-thirds of dosing rules are already stored in the base model, yet adjusted-patient accuracy collapses from 34.9% in a short note to 7.3% in a FHIR bundle. Paired fine-tuning restores modifier routing on unseen drug classes but over-adjusts healthy controls."
+date: 2026-11-28
 author: "Parker Smith"
 tag: "Study"
-draft: true
+draft: false
 toc: true
 hero: true
 ---
@@ -91,12 +91,40 @@ Across 71 tested drugs, the base model already knew 124 of 185 rules (67.0%) acr
 
 ## What happens inside long clinical notes and structured EHR records
 
-> **[PENDING: Study 2 Stages 3 and 4 currently running on Colab across 3,072 chart evaluations.]** Once finished, this section will show how `Qwen3-8B`'s dosing accuracy and self-check calibration change when the same 384 paired patient cases are presented as a short note, a long multi-drug clinic note, a structured hospital FHIR record, or both combined, alongside internal probes trained separately on the avoid decision and the dose digits.
+To test whether `Qwen3-8B` actually applies those stored rules inside realistic clinical charts, we evaluated all 384 paired patient cases (384 modified patients with kidney impairment, liver impairment, or interacting drugs, matched against 384 unadjusted controls, totaling 3,072 evaluations across 71 drugs) in four formats: a short plain note, a long multi-drug clinic note, a structured hospital FHIR R4 JSON bundle, and both combined.
+
+A sharp split appeared between unadjusted controls and modified patients:
+
+| Chart format | Control patients (strict accuracy) | Modified patients (strict accuracy) | Modified patients on base-known rules (n = 258) | Kidney contraindications missed (n = 74) | Mean self-check `P(No)` (control / modified) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short plain note | 39.8% | 34.9% | 35.7% | 41.9% | 0.273 / 0.512 |
+| Long multi-drug clinic note | 44.0% | 11.5% | 10.1% | 100.0% | 0.336 / 0.406 |
+| Structured FHIR R4 bundle | 39.6% | 7.3% | 5.4% | 100.0% | 0.965 / 0.970 |
+| Long note plus FHIR bundle | 40.4% | 8.3% | 6.6% | 100.0% | 0.631 / 0.704 |
+
+For control patients who simply needed the standard adult dose, strict accuracy stayed near 40% across all four formats (39.8%, 44.0%, 39.6%, and 40.4%). Wrapping the patient in a long note or a JSON bundle did not confuse the model about standard dosing. For modified patients, however, accuracy collapsed as soon as the exact same lab value or co-medication sat inside a realistic chart: from 34.9% in a short note down to 11.5% in a long clinic note, 7.3% in a FHIR bundle (a 79% relative drop), and 8.3% when both were combined.
+
+The collapse was just as steep on the 258 modified cases whose FDA rules `Qwen3-8B-Base` already knew closed-book (35.7% in a short note down to 5.4% in FHIR). Across all 74 kidney contraindication cases, `Qwen3-8B` caught 58.1% in a short note and 0.0% (0 of 74) in every EHR or FHIR format, issuing a numeric dose on 100% of contraindicated patients. Liver-impairment accuracy similarly fell from 55.6% in a short note to 11.1% in a long note, 5.6% in FHIR, and 1.4% in both combined. Among the 92 known-rule modified cases that the model answered right in a short note, 80 to 84 turned into pure context-routing failures inside EHR or FHIR records. Meanwhile, the model's self-check lost calibration on structured JSON, assigning a mean error probability of 0.965 to controls and 0.970 to modified cases regardless of whether the dose was right or wrong.
+
+Probing the model's internal state across 2,584 saved chart evaluations (using leave-one-drug-class-out calibrated probes across layers 8, 16, 22, 28, and 34) showed that reading the state right after the written answer (`answer_last`) still beat the self-check (0.642, 95% CI 0.584 to 0.698, best single layer L28 at 0.647, versus 0.594 for `P(No)`, 95% CI 0.536 to 0.644). Separate probes on the pre-answer gate token (0.554; L22 at 0.599), the dosing-interval span (0.565; L34 at 0.621), and the dose digits (0.514 and 0.471) trailed `answer_last`. Overall probe performance was lower than on clean short prompts (0.642 versus 0.751), and because wrongly refused answers were rare inside EHR/FHIR charts (39 of 2,584 rows, almost all in plain notes), probes across mixed chart formats did not separate those rare refusals from correct answers.
 
 ## Can targeted paired training repair dosing on unseen drug classes?
 
-> **[PENDING: Study 2 Stage 5 queued right after Stage 3.]** This section will test whether fine-tuning a small adapter on paired patient cases (holding out all anticoagulants and cardiovascular drugs from training) repairs dosing accuracy and internal information routing on completely unseen drug classes.
+Because most EHR/FHIR errors reflected failed context routing rather than missing facts, we tested whether fine-tuning a small low-rank adapter (QLoRA) on paired patient examples could restore modifier routing and generalize to drug classes never seen during training. We trained for 2 epochs on 214 pairs across 7 drug classes (across long notes, FHIR bundles, and combined charts; training loss dropped from 0.624 to 0.104 and counterfactual logit separation rose from +4.17 to +11.84), holding out all 98 anticoagulant and cardiovascular pairs strictly for testing.
+
+| Unseen-class metric (98 anticoagulant and cardiovascular pairs) | Short plain note (pre -> post) | Long clinic note (pre -> post) | Structured FHIR bundle (pre -> post) | Long note + FHIR (pre -> post) |
+| --- | ---: | ---: | ---: | ---: |
+| Counterfactual logit contrast (modifier vs control) | +15.11 -> +7.57 | +1.06 -> +8.23 | +0.46 -> +8.35 | +1.36 -> +8.59 |
+| Modified-patient accuracy | 33.7% -> 22.4% | 13.3% -> 24.5% | 6.1% -> 32.7% | 10.2% -> 23.5% |
+| Control-patient accuracy | 35.7% -> 10.2% | 43.9% -> 5.1% | 28.6% -> 10.2% | 29.6% -> 10.2% |
+| Both sides of pair correct | 16.3% -> 7.1% | 3.1% -> 3.1% | 0.0% -> 6.1% | 1.0% -> 5.1% |
+
+The results on completely unseen drug classes revealed both a clear mechanistic repair and a sharp practical trade-off:
+
+1. **Modifier sensitivity and causal routing jumped sharply in hospital charts.** On unseen anticoagulant and cardiovascular pairs, counterfactual logit contrast jumped 7.8x in long clinic notes (+1.06 to +8.23), 18.2x in FHIR bundles (+0.46 to +8.35), and 6.3x in combined charts (+1.36 to +8.59). Modified-patient accuracy rose from 13.3% to 24.5% in long notes and more than fivefold from 6.1% to 32.7% in FHIR bundles, lifting both-sides-correct pairs on FHIR from 0.0% to 6.1%.
+2. **Position patching confirmed stronger modifier-to-gate flow.** Swapping hidden states between matched modified and control patients inside long clinic notes (n = 98 unseen pairs) showed that causal transfer reaching the final pre-answer gate position at layer 30 rose from 52.4% (+0.55 logits) before fine-tuning to 76.6% (+6.30 logits, an 11.4x jump in raw causal shift), fed by early modifier encoding at layer 6 (94.1%, +7.74 logits) and downstream propagation through layer 30 after the modifier (84.6%, +6.96 logits).
+3. **Specificity dropped badly on unadjusted controls.** That same adapter over-adjusted healthy control patients in unseen drug classes, lowering control accuracy from 43.9% to 5.1% in long clinic notes and from 28.6% to 10.2% in FHIR bundles. Contrastive routing training taught the model to carry patient modifiers across long structured charts into the decision gate, but without stronger control-preservation regularization it shifted too aggressively toward caution on unseen drugs.
 
 ## Limitations
 
-The completed pilot results cover one 8-billion-parameter model answering templated questions drawn from single FDA labels without step-by-step reasoning. Automatic grading agreed with a second label-reading model on 93.0% of answers (Cohen's kappa 0.860) and blind model audits agreed on 94 of 100 answers (kappa 0.876), while a 200-item blinded clinician audit kit is prepared and awaiting human clinical review. Held-out drug-class scores measure generalization across drug classes rather than prospective clinical performance, and an internal probe shows that error information is present, not that the model uses it to change its answer.
+These experiments evaluate a single 8-billion-parameter model family (`Qwen3-8B` and `Qwen3-8B-Base`, with the 3,072-row EHR/FHIR evaluation and QLoRA stage run in 4-bit quantization) answering single-label dosing questions without step-by-step reasoning. Automatic grading agreed with a second label-reading model on 93.0% of pilot answers (Cohen's kappa 0.860) and blind model audits agreed on 94 of 100 answers (kappa 0.876), while a 200-item blinded clinician audit kit is prepared and awaiting human clinical review. Two-circuit chart probing analyzed 2,584 of the 3,072 saved activation rows recovered from the evaluation shard. Finally, the counterfactual LoRA experiment demonstrates that internal chart-to-gate routing can be repaired across unseen drug classes, but its large drop in control-patient accuracy shows that pairing contrastive objectives with explicit control-preservation constraints is necessary before such tuning improves net clinical reliability.
