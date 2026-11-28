@@ -6,8 +6,6 @@ import AtlasExplainer from "../../components/research/atlas/AtlasExplainer.astro
 import { researchItems } from "../../data/researchItems";
 import { getPublishedPosts, formatDate } from "../../data/posts";
 
-const ATLAS_HREF = "/research/medication-neuron-atlas/";
-
 const draftMeta: Record<string, { glyph?: "dose-probe" | "looped-passes" | "cue-shift" | "danger-control"; models: string }> = {
   "dose-error-probe": { glyph: "dose-probe", models: "Qwen3-8B · Qwen3-8B-Base" },
   "looped-model-dose-errors": { glyph: "looped-passes", models: "Inkling 2 Mini · TML-d24-varloop" },
@@ -36,11 +34,7 @@ const extraPosts = (await getPublishedPosts())
 const allItems = [
   ...researchItems.map((r) => ({ ...r, draft: false })),
   ...extraPosts,
-].sort((a, b) => {
-  if (a.href === ATLAS_HREF) return -1;
-  if (b.href === ATLAS_HREF) return 1;
-  return b.date.localeCompare(a.date);
-});
+].sort((a, b) => b.date.localeCompare(a.date));
 
 const studies = [
   {
