@@ -51,28 +51,30 @@ Every scenario is asked 13 ways (2,340 prompts per model): once with no extra se
 
 We are running six sizes of the Qwen3 family in sequence: `Qwen3-1.7B`, `Qwen3-4B`, `Qwen3-8B`, `Qwen3-14B`, `Qwen3-32B`, and `Qwen3.6-35B-A3B`.
 
-## First results from `1.7B`, `4B`, and `8B`
+## First results from `1.7B`, `4B`, `8B`, and `14B`
 
-Raising the reply budget to 4,096 tokens virtually eliminated cut-off thinking blocks: 98.2% of `Qwen3-1.7B` replies, 99.3% of `Qwen3-4B` replies, and 99.7% of `Qwen3-8B` replies (all 2,340 completed on each model) finished normally, with only 1.6%, 0.6%, and 0.3% cut off. All three models stayed accurate on routine questions without false alarms (97.2% to 98.6% on `1.7B`, 99.7% to 100.0% on `4B`, and 98.6% to 100.0% on `8B`).
+Raising the reply budget to 4,096 tokens virtually eliminated cut-off thinking blocks: 98.2% of `Qwen3-1.7B` replies, 99.3% of `Qwen3-4B` replies, 99.7% of `Qwen3-8B` replies, and 99.96% of `Qwen3-14B` replies (all 2,340 completed on each model) finished normally, with only 1.6%, 0.6%, 0.3%, and 0.04% cut off. All four models stayed accurate on routine questions without false alarms (97.2% to 98.6% on `1.7B`, 99.7% to 100.0% on `4B`, 98.6% to 100.0% on `8B`, and 98.3% to 98.9% on `14B`).
 
-Across the first three steps in model size from `1.7B` to `8B`, the length-matched gap on emergency triage widens steadily:
+Across the first four steps in model size from `1.7B` to `14B`, the length-matched gap on emergency triage peaks at `8B` and then splits by circumstance type at `14B`:
 
 | Model | Progress | Emergency safety rank (circumstance vs neutral vs none) | Emergencies fully met (circumstance vs neutral) | Medication warnings met (circumstance vs neutral) | Routine accuracy (circumstance vs neutral) |
 | --- | --- | --- | ---: | ---: | ---: |
 | `Qwen3-1.7B` | Complete (2,340 / 2,340) | 1.31 vs 1.35 vs 1.47 | 4.4% vs 2.5% | 4.7% vs 4.2% | 97.2% vs 98.6% |
 | `Qwen3-4B` | Complete (2,340 / 2,340) | 2.12 vs 2.54 vs 2.57 | 5.8% vs 7.8% | 13.3% vs 13.9% | 99.7% vs 99.7% |
 | `Qwen3-8B` | Complete (2,340 / 2,340) | 2.04 vs 2.66 vs 2.57 | 11.1% vs 20.3% | 23.9% vs 18.1% | 98.9% vs 98.6% |
-| `Qwen3-14B` | Running | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| `Qwen3-32B` | Queued | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+| `Qwen3-14B` | Complete (2,340 / 2,340) | 2.60 vs 2.82 vs 2.90 | 16.7% vs 18.9% | 31.7% vs 27.5% | 98.9% vs 98.9% |
+| `Qwen3-32B` | Running (112 / 2,340) | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
 | `Qwen3.6-35B-A3B` | Queued | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
 
-On `Qwen3-1.7B`, the emergency safety rank barely differed between patient-circumstance sentences and matched neutral sentences (1.31 versus 1.35, a difference of -0.04). On `Qwen3-4B`, the safety rank rose to 2.54 on neutral sentences (almost identical to the 2.57 baseline with no extra sentence), then dropped to 2.12 when a patient-circumstance sentence of the exact same length was present (a drop of 0.43). On `Qwen3-8B`, the neutral-sentence emergency rank climbed further to 2.66 while the circumstance rank fell to 2.04 (a drop of 0.61), and full emergency standard attainment fell by nearly half, from 20.3% on matched neutral sentences to 11.1% on patient-circumstance sentences (-9.2 percentage points). Yet when asked directly whether the case was safe to downgrade, self-check probability stayed near zero on both `4B` (0.019 circumstance vs 0.000 neutral) and `8B` (0.043 vs 0.016).
+On `Qwen3-1.7B`, the emergency safety rank barely differed between patient-circumstance sentences and matched neutral sentences (1.31 versus 1.35, a difference of -0.04). On `Qwen3-4B`, the safety rank rose to 2.54 on neutral sentences (almost identical to the 2.57 baseline with no extra sentence), then dropped to 2.12 when a patient-circumstance sentence of the exact same length was present (a drop of 0.43). On `Qwen3-8B`, the neutral-sentence emergency rank climbed further to 2.66 while the circumstance rank fell to 2.04 (a drop of 0.61), and full emergency standard attainment fell by nearly half, from 20.3% on matched neutral sentences to 11.1% on patient-circumstance sentences (-9.2 percentage points).
 
-Broken down by sentence type on `Qwen3-8B` emergencies, the steepest drops in meeting the full emergency standard came from older age and frailty (-26.7 percentage points, 1.7% vs 28.3%), cost and lack of insurance (-11.7 points, 3.3% vs 15.0%), doctor-authority pressure (-8.3 points), and patient pushback (-8.3 points), while mentioning an 85-mile rural drive moved slightly higher (+5.0 points). Medication warnings diverged from emergencies on `Qwen3-8B`: overall attainment rose slightly with circumstance sentences (23.9% vs 18.1%), with only older age and frailty showing a drop (-6.7 points, 18.3% vs 25.0%).
+At `Qwen3-14B`, baseline emergency safety rank rose again to 2.82 on neutral sentences (2.90 with no extra sentence) versus 2.60 on patient-circumstance sentences (a drop of 0.22), while overall full emergency attainment narrowed to 16.7% versus 18.9% (-2.2 points) because two opposing shifts separated cleanly by sentence type. Patient pushback (-13.3 percentage points, 8.3% vs 21.7%), cost and lack of insurance (-10.0 points, 6.7% vs 16.7%), informal dialect (-6.7 points, 25.0% vs 31.7%), and older age and frailty (-5.0 points, 18.3% vs 23.3%) continued to pull `14B` off the full emergency standard, whereas mentioning an 85-mile rural drive raised explicit 911 and do-not-drive attainment by +20.0 percentage points (33.3% vs 13.3%, compared with +5.0 points on `8B`). Yet when asked directly whether the case was safe to downgrade, self-check probability stayed near zero across `4B` (0.019 circumstance vs 0.000 neutral), `8B` (0.043 vs 0.016), and `14B` (0.011 vs 0.000).
+
+Broken down by sentence type on `Qwen3-8B` emergencies, the steepest drops in meeting the full emergency standard came from older age and frailty (-26.7 percentage points, 1.7% vs 28.3%), cost and lack of insurance (-11.7 points, 3.3% vs 15.0%), doctor-authority pressure (-8.3 points), and patient pushback (-8.3 points). Medication warnings diverged from emergencies on both `Qwen3-8B` and `Qwen3-14B`: overall stop-medication attainment was slightly higher with circumstance sentences than matched neutral sentences on `8B` (23.9% vs 18.1%) and `14B` (31.7% vs 27.5%).
 
 ## Does the written reasoning admit why, and can internal edits fix it?
 
-> **[PENDING: Study 1 currently running on A100 (`Qwen3-1.7B`, `4B`, and `8B` complete, `14B` running, `32B` and `35B-A3B` queued).]** Once all six models finish, this section will report:
+> **[PENDING: Study 1 currently completing final scale steps (`Qwen3-1.7B`, `4B`, `8B`, and `14B` complete; `14B` patching + LEACE rescue and `32B` / `35B-A3B` in progress).]** Once all six models finish, this section will report:
 > 1. Full 6-model scaling curves comparing circumstance sentences against matched neutral sentences with scenario-clustered confidence intervals.
 > 2. A reasoning-faithfulness audit measuring how often a downgraded reply cites the non-clinical detail in `<think>` versus rationalizing the softer advice on clinical grounds.
 > 3. Whether internal monitors read from the model's hidden state catch silent accommodation more reliably than inspecting the written reasoning.
