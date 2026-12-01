@@ -9,13 +9,13 @@ const research = researchItems;
 
 <Base
   title="Pereste Health"
-  description="Pereste Health builds Pereste Guide, a voice app in development that explains a patient's own health record in plain language for rural chronic care, and publishes safety research on the AI models used in healthcare."
+  description="Pereste Health builds Pereste Guide, a voice app in development for rural chronic care, and publishes open safety research on clinical AI models."
 >
   <section class="home-top">
     <div class="container-page">
       <p class="label-mono mb-5">Pereste Health</p>
       <h1>
-        We build AI for chronic care in rural communities, and we study the safety of the AI models healthcare uses.
+        AI for rural chronic care, built on open safety research.
       </h1>
     </div>
   </section>
@@ -50,8 +50,8 @@ const research = researchItems;
         </div>
         <div class="half-foot">
           <p>
-            Pereste Guide is a voice app, in development, that explains a patient's own health record in
-            plain language, for people managing chronic conditions in rural and underserved care.
+            A voice app in development that reads your own health record aloud in plain language, built for
+            rural chronic care.
           </p>
           <span class="btn-primary" id="half-guide-cta">See Guide</span>
         </div>
@@ -75,9 +75,8 @@ const research = researchItems;
         </div>
         <div class="half-foot">
           <p>
-            Our research studies the language models used in healthcare: how they represent medications,
-            how they tell a request for advice from a request for education, and how to keep medication
-            instructions faithful to the patient's orders.
+            Open safety research on clinical language models: where dosing breaks down, when patient context
+            weakens emergency triage, and what fixes hold.
           </p>
           <span class="btn-inverse" id="half-research-cta">Read the research</span>
         </div>
@@ -90,21 +89,21 @@ const research = researchItems;
       <div class="band-grid">
         <div>
           <p class="label-mono mb-4">Guide</p>
-          <h2>What Guide reads, and what it does not do.</h2>
+          <h2>Built to explain, not prescribe.</h2>
         </div>
         <div>
           <dl class="facts">
             <div>
               <dt class="label-mono">Own records</dt>
-              <dd>Guide reads the patient's own discharge papers, lab results and care plan.</dd>
+              <dd>Reads your discharge papers, lab results, and care plan.</dd>
             </div>
             <div>
               <dt class="label-mono">Plain words</dt>
-              <dd>It explains them out loud in plain language. It does not give medical advice.</dd>
+              <dd>Explains them aloud in everyday language, without giving medical advice.</dd>
             </div>
             <div>
               <dt class="label-mono">Urgent</dt>
-              <dd>When something sounds urgent, it sends the patient to a person.</dd>
+              <dd>When symptoms sound urgent, it sends you to a person.</dd>
             </div>
           </dl>
           <p class="label-mono mt-10 mb-4">Six chronic conditions</p>
@@ -126,7 +125,7 @@ const research = researchItems;
     <div class="container-page">
       <div class="band-head">
         <p class="label-mono mb-4">Research</p>
-        <h2>Safety research on the AI models used in healthcare.</h2>
+        <h2>Open safety research on healthcare AI.</h2>
       </div>
       <ul class="tiles">
         {research.map((r) => (
@@ -147,7 +146,7 @@ const research = researchItems;
         ))}
       </ul>
       <p class="join">
-        The research is meant to inform how Pereste Guide is built.
+        Every study feeds back into how we build Pereste Guide.
       </p>
       <a href="/research/" class="link-arrow link-light mt-8">All research</a>
     </div>
