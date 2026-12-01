@@ -31,7 +31,7 @@ Medical tools are now being built on general-purpose language models, the kind o
 
 The atlas is not a test of whether the model gives safe or correct medication advice, and nothing in it should guide patient care. It shows where responses to medication text appear inside the model. It does not show that those responses control what the model says.
 
-A companion post reports what the atlas shows. <a href={DOSE_URL}>What has a language model learned about a dose?</a> follows the parts of a dosing instruction through the model and lists what it has units for and what is missing. The <a href={PDF_URL}>technical report (PDF)</a> gives the full methods and the source of every number.
+A companion post reports what the atlas shows. <a href={DOSE_URL}>The number comes last: one model's neurons for dose numbers mostly sit in its final steps</a> follows the parts of a dosing instruction through the model and lists what it has units for and what is missing. The <a href={PDF_URL}>technical report (PDF)</a> gives the full methods and the source of every number.
 
 <details class="atl-terms">
 <summary>Terms used here</summary>
@@ -114,7 +114,7 @@ It covers one model, and may not hold for others. Its text is drug label prose a
 
 <p class="atl-cta"><a href={ATLAS_URL} class="btn-primary">Open the atlas<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a></p>
 
-- <a href={DOSE_URL}>What has a language model learned about a dose?</a> Where each part of a dosing instruction appears across the 36 steps, and what the model has units for and what is missing.
+- <a href={DOSE_URL}>The number comes last: one model's neurons for dose numbers mostly sit in its final steps</a> Where each part of a dosing instruction appears across the 36 steps, and what the model has units for and what is missing.
 - The data behind the atlas browser are public at [github.com/elparko/medication-neuron-atlas-data](https://github.com/elparko/medication-neuron-atlas-data).
 - <a href={PDF_URL}>Technical report (PDF)</a>: full methods, the audit trail, agreement between the two machines the atlas was computed on, near-silent units, the selection rules and their limitation, and the complete analysis of the card scores.
 

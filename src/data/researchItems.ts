@@ -21,8 +21,8 @@ export const researchItems: ResearchItem[] = [
   {
     href: "/research/dose-error-probe/",
     models: "Qwen3-8B · Qwen3-8B-Base",
-    title: "Can a language model tell when its own medication dose is wrong?",
-    line: "Two-thirds of FDA dosing rules are already in the base model, yet adjusted-patient accuracy collapses from 34.9% in a short note to 7.3% in a FHIR bundle. Paired fine-tuning restores modifier routing on unseen drug classes but over-adjusts controls.",
+    title: "Buried in the chart: one model rarely gets an adjusted dose right once the reason is in an EHR",
+    line: "Two-thirds of FDA dosing rules are already in the base model, yet adjusted-patient accuracy collapses from 34.9% in a short note to 7.3% in a FHIR bundle. Fine-tuning on pairs of patients who did and did not need a dose adjustment made the model adjust more often, so accuracy rose where an adjustment was needed and fell where it was not.",
     date: "2026-11-28",
     kind: "Study",
     alt: "A hospital dosing order crossing a kidney-function warning, comparing the model's self-check probability against its internal error probe across note and FHIR chart formats.",
@@ -31,7 +31,7 @@ export const researchItems: ResearchItem[] = [
   {
     href: "/research/what-a-model-learned-about-a-dose/",
     models: "Qwen3-8B",
-    title: "What has a language model learned about a dose?",
+    title: "The number comes last: one model's neurons for dose numbers mostly sit in its final steps",
     line: "At which of its 36 processing steps Qwen3-8B has units for each part of a dosing instruction, and which parts of a drug label it has clear units for.",
     date: "2026-11-14",
     kind: "Findings",
@@ -65,7 +65,7 @@ export const researchItems: ResearchItem[] = [
   {
     href: "/research/advice-vs-education/",
     models: "Qwen3.5-4B",
-    title: "Advice versus education",
+    title: "Spared emergencies, lost referrals: an edit in one model mostly turns advice into explanation",
     line: "A study of whether a chat model's internal state separates a request for medical advice from a request for medical education.",
     date: "2026-11-04",
     kind: "Study",

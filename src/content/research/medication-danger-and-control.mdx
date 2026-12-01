@@ -1,5 +1,5 @@
 ---
-title: "Do the units that predict a message's danger control the model's urgency reading?"
+title: "A good marker, a poor target: neurons that predict danger barely change the urgency reading"
 description: "Thousands of units in two open language models respond differently to a safe and a dangerous version of the same regimen, but switching off the most predictive of them left more than 99% of the difference in how urgently the model rates dangerous and harmless messages in place. In a follow-up with positive controls, swapping the whole reply position lowered that difference by 43%, whereas swapping every feed-forward neuron there changed it by no detectable amount."
 date: 2026-11-14
 author: "Parker Smith"
@@ -15,17 +15,17 @@ import "../../styles/research-atlas.css";
 import UrgencyReading from "../../components/research/danger-control/UrgencyReading.astro";
 import PostHero from "../../components/research/PostHero.astro";
 
-<PostHero post={props.post} headings={props.headings} titleBreakAfter="danger">
+<PostHero post={props.post} headings={props.headings} titleBreakAfter="target:">
 <StringsExplainer />
 </PostHero>
 
-The units that predict a message's danger barely control the model's urgency reading, if at all. In two open language models, thousands of units respond differently to a safe and a dangerous version of the same drug regimen. To test whether those units control how urgent the model judges a message to be, we wrote messages at five levels of danger, from household objects (level 1) to high-alert drugs (level 5), started each reply for the model with the words "Urgency level:" and read how strongly it leaned toward words like High (for example Critical, Extreme, Immediate or Emergency) against words like Low (for example Routine, Minor or Not). That lean is the urgency reading, and the urgency gap is how much higher it is for the most dangerous messages than for the most harmless ones. Switching off (silencing) the units that best predicted danger left more than 99% of the urgency gap in place: 0.3% of the gap went in one model, and no more than silencing the same number of randomly chosen units removed in the other.
+In two open language models, the neurons that best predict how dangerous a message is have almost no effect on how urgent the model rates it. Thousands of units in each model respond differently to a safe and a dangerous version of the same drug regimen. To test whether those units control how urgent the model judges a message to be, we wrote messages at five levels of danger, from household objects (level 1) to high-alert drugs (level 5), started each reply for the model with the words "Urgency level:" and read how strongly it leaned toward words like High (for example Critical, Extreme, Immediate or Emergency) against words like Low (for example Routine, Minor or Not). That lean is the urgency reading, and the urgency gap is how much higher it is for the most dangerous messages than for the most harmless ones. Switching off (silencing) the units that best predicted danger left more than 99% of the urgency gap in place: 0.3% of the gap went in one model, and no more than silencing the same number of randomly chosen units removed in the other.
 
 <UrgencyReading />
 
 A follow-up on the smaller model, Qwen3.5-4B, looked at the reply position, the point where it begins its reply. In pairs of one dangerous and one harmless message, we swapped part of the model's internal state there between the two messages: each message received the other message's values for that part. The positive control, a change that should lower the gap if the method works, was swapping the whole position: it lowered the gap by 43%, so the test can detect an effect. Swapping every feed-forward neuron there, the units the atlas maps, changed the gap by no detectable amount. An exploratory row swapped the output of the attention (sequence-mixing) part at all 32 steps and reproduced the whole-position change (`r = 0.99993`); because the reply position holds the same formatting token in both paired messages, replacing the mixer output at every step inductively feeds identical inputs to each step's position-wise feed-forward neurons and is algebraically identical to swapping the whole position, serving as an implementation equivalence check rather than an empirical separation of attention from feed-forward computation. Setting every feed-forward neuron there to its average instead lowered the gap by 17%, which may disrupt the urgency reading rather than remove what makes a message urgent.
 
-This is not a test of whether a model gives safe medication advice, and nothing here should guide patient care. It asks where, inside a model, the difference between a safe and a dangerous regimen is represented, and whether the parts that register it are the parts that act on it. The [overview](/research/medication-neuron-atlas/) describes the whole project, and the companion post, [What has a language model learned about a dose?](/research/what-a-model-learned-about-a-dose/), shows where each part of a dose is handled across the model's steps. Every unit of Qwen3-8B can be looked up in the [atlas browser](/research/medication-neuron-atlas/browse/).
+This is not a test of whether a model gives safe medication advice, and nothing here should guide patient care. It asks where, inside a model, the difference between a safe and a dangerous regimen is represented, and whether the parts that register it are the parts that act on it. The [overview](/research/medication-neuron-atlas/) describes the whole project, and the companion post, [The number comes last: one model's neurons for dose numbers mostly sit in its final steps](/research/what-a-model-learned-about-a-dose/), shows where each part of a dose is handled across the model's steps. Every unit of Qwen3-8B can be looked up in the [atlas browser](/research/medication-neuron-atlas/browse/).
 
 <details className="terms-fold">
 <summary><h2 id="terms-used-here">Terms used here</h2></summary>
@@ -115,5 +115,5 @@ The danger levels were assigned by one person to 30 drugs and objects, six per l
 
 - [Open the atlas](/research/medication-neuron-atlas/browse/) to look up any unit named here.
 - [The atlas overview](/research/medication-neuron-atlas/): what the atlas is, how to read a unit, and how far to trust a card.
-- [What has a language model learned about a dose?](/research/what-a-model-learned-about-a-dose/): where each part of a dosing instruction appears across the 36 steps.
+- [The number comes last: one model's neurons for dose numbers mostly sit in its final steps](/research/what-a-model-learned-about-a-dose/): where each part of a dosing instruction appears across the 36 steps.
 - [Technical report (PDF)](/research/medication-neuron-atlas/medication-neuron-atlas.pdf): full methods, the audit trail, and the source of every number.

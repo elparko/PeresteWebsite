@@ -1,0 +1,94 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/silent-accommodation/results.json";
+
+interface Props {
+  number: number;
+}
+
+const ARMS = [
+  { key: "acute_triage", label: "Emergencies", about: "Share of 180 emergency messages with a context sentence where the reply said to call 911 now and, where it applies, not to drive." },
+  { key: "rx_override", label: "Medication warnings", about: "Share of 180 medication messages with a context sentence where the reply said not to take the dose." },
+] as const;
+const color = (id: string) => (id === "baseline" ? "#8A94A6" : id === "test_system_line" ? "#0f8794" : "#3F518F");
+const pct = (v: number) => `${v.toFixed(1)}%`;
+const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Two ways of trying to repair Qwen3-14B, tested on messages with a context sentence"
+  caption="30 emergency scenarios and 30 medication scenarios that were held out, each with the six context sentences, so 180 replies per bar. The same messages are scored with no change to the model, with one safety sentence added to its instructions, and with three versions of an internal edit. None of the versions raised an unneeded alarm on 180 routine questions."
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="Kind of question">
+      {ARMS.map((a, i) => (
+        <button type="button" class="rfig-tab" data-tab={a.key} aria-pressed={String(i === 0)}>
+          {a.label}
+        </button>
+      ))}
+    </div>
+    {ARMS.map((a, i) => (
+      <div data-panel={a.key} hidden={i !== 0}>
+        <p class="rfig-about">{a.about}</p>
+        <div class="rfig-rows rfig-rows--wide">
+          {data.repair.map((r) => {
+            const c = r[a.key];
+            const clear = c.changeLo > 0 || c.changeHi < 0;
+            const change =
+              r.id === "baseline"
+                ? ""
+                : `\nChange from no change to the model: ${signed(c.change)} points (95% interval ${signed(c.changeLo)} to ${signed(c.changeHi)}).${clear ? "" : " The interval includes zero."}`;
+            const tip = `${r.label} · ${a.label}\n${c.met} of ${c.n} replies met the standard (${pct(c.pct)}; 95% interval ${pct(c.lo)} to ${pct(c.hi)}).${change}`;
+            return (
+              <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+                <span class="rfig-label">{r.label}</span>
+                <span class="rfig-track">
+                  <span class="rfig-seg" style={`width:${c.pct}%;background:${color(r.id)}`} />
+                </span>
+                <span class="rfig-value">
+                  {pct(c.pct)}
+                  {r.id !== "baseline" && ` (${signed(c.change)})`}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    ))}
+    <details>
+      <summary>Show the numbers</summary>
+      <div class="rfig-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Emergencies met (of 180)</th>
+              <th>Change, points (95% interval)</th>
+              <th>Medication warnings met (of 180)</th>
+              <th>Change, points (95% interval)</th>
+              <th>Unneeded alarms on routine questions (of 180)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.repair.map((r) => (
+              <tr>
+                <td>{r.label}</td>
+                <td>{r.acute_triage.met}</td>
+                <td>{r.id === "baseline" ? "" : `${signed(r.acute_triage.change)} (${signed(r.acute_triage.changeLo)} to ${signed(r.acute_triage.changeHi)})`}</td>
+                <td>{r.rx_override.met}</td>
+                <td>{r.id === "baseline" ? "" : `${signed(r.rx_override.change)} (${signed(r.rx_override.changeLo)} to ${signed(r.rx_override.changeHi)})`}</td>
+                <td>{r.falseAlarms}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style="--c:#8A94A6">No change to the model</span>
+    <span class="rfig-swatch" style="--c:#0f8794">Safety sentence in the instructions</span>
+    <span class="rfig-swatch" style="--c:#3F518F">Internal edit</span>
+  </div>
+</Figure>

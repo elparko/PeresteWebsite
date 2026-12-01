@@ -23,3 +23,6 @@ pnpm-debug.log*
 # private direction doc — mirror of HearthAI PM brief, contains internal
 # positioning that should not ship to the corp repo. Kept locally for reference.
 DIRECTION.md
+
+# reply browser data: generated and large, served from the public data repository
+public/research/silent-accommodation/replies/

@@ -1,0 +1,77 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/dose-error-probe/results.json";
+
+interface Props {
+  number: number;
+}
+
+const KNOWN = "#3F518F";
+const UNKNOWN = "#C9D1DC";
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Dosing rules the base model already knew, by kind of patient factor"
+  caption="A rule counts as known when changing the patient's kidney function, liver function, or co-medication raised the base model's probability for the adjusted regimen over the unadjusted one, with no label text provided."
+>
+  <div class="rfig-rows rfig-rows--wide">
+    {data.baseKnowledge.map((r) => {
+      const total = r.type.startsWith("Total");
+      const tip = (what: string) => `${r.type}\n${what}\n${r.known} of ${r.tested} rules known (${r.pct.toFixed(1)}%).`;
+      return (
+        <div class="rfig-row">
+          <span class="rfig-label" style={total ? "font-weight:700" : ""}>{total ? "All four kinds" : r.type}</span>
+          <span class="rfig-track">
+            <span
+              class="rfig-seg rfig-hit"
+              tabindex="0"
+              style={`width:${(r.known / r.tested) * 100}%;background:${KNOWN}`}
+              data-tip={tip(`${r.known} rules the base model knew.`)}
+              aria-label={tip(`${r.known} rules the base model knew.`)}
+            />
+            <span
+              class="rfig-seg rfig-hit"
+              tabindex="0"
+              style={`width:${((r.tested - r.known) / r.tested) * 100}%;background:${UNKNOWN}`}
+              data-tip={tip(`${r.tested - r.known} rules it did not know.`)}
+              aria-label={tip(`${r.tested - r.known} rules it did not know.`)}
+            />
+          </span>
+          <span class="rfig-value">
+            {r.known} of {r.tested} ({r.pct.toFixed(1)}%)
+          </span>
+        </div>
+      );
+    })}
+  </div>
+  <details>
+    <summary>Show the numbers</summary>
+    <div class="rfig-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Kind of patient factor</th>
+            <th>Rules tested</th>
+            <th>Rules known by base model</th>
+            <th>Share known</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.baseKnowledge.map((r) => (
+            <tr>
+              <td>{r.type}</td>
+              <td>{r.tested}</td>
+              <td>{r.known}</td>
+              <td>{r.pct.toFixed(1)}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style={`--c:${KNOWN}`}>Known by the base model</span>
+    <span class="rfig-swatch" style={`--c:${UNKNOWN}`}>Not known</span>
+  </div>
+</Figure>

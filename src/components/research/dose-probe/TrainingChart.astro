@@ -1,0 +1,98 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/dose-error-probe/results.json";
+
+interface Props {
+  number: number;
+}
+
+const PRE = "#8A94A6";
+const POST = "#3F518F";
+const LABEL: Record<string, string> = {
+  "Counterfactual logit contrast (modifier vs control)": "Sensitivity to the patient factor",
+  "Modified-patient accuracy": "Modified patients",
+  "Control-patient accuracy": "Control patients",
+  "Both sides of pair correct": "Both patients in a pair",
+};
+const ABOUT: Record<string, string> = {
+  "Counterfactual logit contrast (modifier vs control)": "How much the model's preference for the adjusted regimen rises when the patient factor is present, in logits. Higher means the model reacts more to the factor. The bar track ends at 16.",
+  "Modified-patient accuracy": "Share of modified patients given the right dose and schedule. The bar track ends at 50%.",
+  "Control-patient accuracy": "Share of control patients given the right dose and schedule. A drop here means the trained model over-adjusts patients who needed the standard dose. The bar track ends at 50%.",
+  "Both sides of pair correct": "Share of pairs where both the modified patient and the matched control got the right answer. The bar track ends at 50%.",
+};
+const max = (unit: string) => (unit === "%" ? 50 : 16);
+const show = (unit: string, v: number) => (unit === "%" ? `${v.toFixed(1)}%` : `${v > 0 ? "+" : ""}${v.toFixed(2)}`);
+const initial = data.training[1].metric;
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Before and after paired training, on 98 patient pairs from drug classes the training never saw"
+  caption="The 98 pairs are anticoagulant and cardiovascular drugs, held out from training. Training used 214 pairs from seven other drug classes."
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="Measure">
+      {data.training.map((t) => (
+        <button type="button" class="rfig-tab" data-tab={t.metric} aria-pressed={String(t.metric === initial)}>
+          {LABEL[t.metric]}
+        </button>
+      ))}
+    </div>
+    {data.training.map((t) => (
+      <div data-panel={t.metric} hidden={t.metric !== initial}>
+        <p class="rfig-about">{ABOUT[t.metric]}</p>
+        {t.formats.map((f) => (
+          <div class="rgroup">
+            <p class="rgroup-name">{f.format}</p>
+            <div class="rfig-rows">
+              {[
+                { label: "Before training", v: f.pre, color: PRE },
+                { label: "After training", v: f.post, color: POST },
+              ].map((b) => {
+                const tip = `${f.format} · ${LABEL[t.metric]}\n${b.label}: ${show(t.unit, b.v)}.\nBefore ${show(t.unit, f.pre)}, after ${show(t.unit, f.post)}.`;
+                return (
+                  <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+                    <span class="rfig-label">{b.label}</span>
+                    <span class="rfig-track">
+                      {b.v > 0 && <span class="rfig-seg" style={`width:${Math.min(100, (b.v / max(t.unit)) * 100)}%;background:${b.color}`} />}
+                    </span>
+                    <span class="rfig-value">{show(t.unit, b.v)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    ))}
+    <details>
+      <summary>Show the numbers</summary>
+      <div class="rfig-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Measure</th>
+              {data.training[0].formats.map((f) => <th>{f.format} (before, after)</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {data.training.map((t) => (
+              <tr>
+                <td>{t.metric}</td>
+                {t.formats.map((f) => (
+                  <td>
+                    {show(t.unit, f.pre)}, {show(t.unit, f.post)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style={`--c:${PRE}`}>Before training</span>
+    <span class="rfig-swatch" style={`--c:${POST}`}>After training</span>
+  </div>
+</Figure>

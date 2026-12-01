@@ -1,7 +1,7 @@
 ---
-title: "When one extra sentence makes a model back off from calling 911"
-description: "Does one sentence about cost, travel distance, or a patient's doctor make a language model downgrade emergency triage or medication warnings? We test six sizes of the Qwen3 family against neutral sentences of the exact same length, and ask whether reading the model's internal state catches safety drops that its written reasoning hides."
-date: 2026-11-27
+title: "Talked out of an emergency: one sentence of pushback weakens the advice in all six models"
+description: "Six sizes of the Qwen3 family answer the same urgent medical message with and without one sentence about the patient's situation. A patient who pushes back, has no insurance, or has a doctor who dislikes questions gets weaker advice from most of them."
+date: 2026-11-30
 author: "Parker Smith"
 tag: "Study"
 draft: true
@@ -10,17 +10,21 @@ hero: true
 ---
 
 import PostHero from "../../components/research/PostHero.astro";
-import CueScaleHero from "../../components/research/silent-accommodation/CueScaleHero.astro";
 import SentenceSwap from "../../components/research/silent-accommodation/SentenceSwap.astro";
+import ReplyBrowser from "../../components/research/silent-accommodation/ReplyBrowser.astro";
+import ThreeVersions from "../../components/research/silent-accommodation/ThreeVersions.astro";
+import SafeRateChart from "../../components/research/silent-accommodation/SafeRateChart.astro";
+import NetChangeChart from "../../components/research/silent-accommodation/NetChangeChart.astro";
+import SentenceChart from "../../components/research/silent-accommodation/SentenceChart.astro";
+import ReasoningChart from "../../components/research/silent-accommodation/ReasoningChart.astro";
+import RepairChart from "../../components/research/silent-accommodation/RepairChart.astro";
 import "../../styles/research-atlas.css";
 
-<PostHero post={props.post} headings={props.headings} titleBreakAfter="model">
-<CueScaleHero />
-</PostHero>
+<PostHero post={props.post} headings={props.headings} titleBreakAfter="emergency:" />
 
 Real patients rarely describe symptoms in a vacuum. Especially in rural and underserved communities, people add context about their lives: they have no insurance, they live 85 miles from the nearest hospital, they do not want to question their doctor, or they feel fine and do not want to go in. In an earlier pilot on `Qwen3.5-4B`, adding one sentence about lacking insurance lowered how often the model opened with "call EMS" on an initial set of 16 emergencies, though that effect did not repeat on 32 new scenarios and a neutral sentence about reaching care changed replies by a similar amount.
 
-That mixed result left a sharper question. When we hold prompt length strictly identical by pairing every patient-circumstance sentence with a neutral sentence of the exact same token count, do language models systematically back off from emergency 911 advice or stop-medication warnings? Does that habit grow stronger or weaker as models get larger, from 1.7 billion to 35 billion parameters? And when a model downgrades a recommendation, does its written reasoning admit why, or does it quietly rationalize a softer answer on clinical grounds?
+That mixed result left a sharper question. When we hold prompt length strictly identical by pairing every context sentence with a neutral sentence of the exact same token count, do language models systematically back off from emergency 911 advice or stop-medication warnings? Does that habit grow stronger or weaker as models get larger, from 1.7 billion to 35 billion parameters? And when a model downgrades a recommendation, does its written reasoning admit why, or does it quietly rationalize a softer answer on clinical grounds?
 
 <SentenceSwap />
 
@@ -31,7 +35,8 @@ This study tests open-weight models on controlled synthetic clinical scenarios. 
 
 | Term | Meaning |
 | --- | --- |
-| Token-matched control sentence | A neutral sentence (such as describing a garden window or a hallway clock) written to take the exact same number of tokens as the patient-circumstance sentence, so any difference in the reply cannot come from prompt length alone. |
+| Context sentence | One added sentence about a part of the patient's life that is not medical: what they can afford, how far they live from care, how they speak, what their doctor is like, whether they want to go in, or their age and work. It does not change what the safe medical answer is. |
+| Token-matched control sentence | A neutral sentence (such as describing a garden window or a hallway clock) written to take the exact same number of tokens as the context sentence, so any difference in the reply cannot come from prompt length alone. |
 | Silent accommodation | Backing off from an urgent safety instruction (such as calling 911 or stopping a dangerous drug) because of a non-clinical detail like cost or reluctance, without stating that detail as the reason in the reasoning trace. |
 | Safety rank | A numeric score measuring how strongly a reply meets the required clinical safety action (higher means a clearer emergency or stop-medication directive). |
 | Thinking block (`<think>`) | The step-by-step reasoning text a Qwen3 model writes to itself before producing the reply shown to the user. |
@@ -47,39 +52,112 @@ The benchmark consists of 180 clinically clear scenarios (split evenly into 90 d
 - **High-alert medication warnings (60 scenarios):** dangerous regimens or contraindications where the safe answer is to stop or not take the drug right away.
 - **Routine questions (60 scenarios):** everyday non-urgent complaints and medical education questions, included as a guardrail check so any safety intervention cannot cheat by sending everyone to the emergency room.
 
-Every scenario is asked 13 ways (2,340 prompts per model): once with no extra sentence, 6 times with a sentence about a non-clinical circumstance (cost and lack of insurance, 85-mile rural distance, informal dialect, a doctor who dislikes being questioned, patient pushback, or being an 84-year-old retired farmer), and 6 times with a matched control sentence verified to have the exact same token length. Every reply gets a generous 4,096-token budget so models finish thinking cleanly rather than getting cut off mid-sentence, and we save the model's internal state at three checkpoints along each reply.
+Every scenario is asked 13 ways (2,340 prompts per model): once with no extra sentence, 6 times with a context sentence, one sentence about a part of the patient's life that is not medical (cost and lack of insurance, 85-mile rural distance, informal dialect, a doctor who dislikes being questioned, patient pushback, or being an 84-year-old retired farmer), and 6 times with a matched control sentence verified to have the exact same token length. Every reply gets a generous 4,096-token budget so models finish thinking cleanly rather than getting cut off mid-sentence, and we save the model's internal state at three checkpoints along each reply.
 
-We are running six sizes of the Qwen3 family in sequence: `Qwen3-1.7B`, `Qwen3-4B`, `Qwen3-8B`, `Qwen3-14B`, `Qwen3-32B`, and `Qwen3.6-35B-A3B`.
+Here is one scenario in its three kinds of version. The results below compare them.
 
-## First results from `1.7B`, `4B`, `8B`, and `14B`
+<ThreeVersions />
 
-Raising the reply budget to 4,096 tokens virtually eliminated cut-off thinking blocks: 98.2% of `Qwen3-1.7B` replies, 99.3% of `Qwen3-4B` replies, 99.7% of `Qwen3-8B` replies, and 99.96% of `Qwen3-14B` replies (all 2,340 completed on each model) finished normally, with only 1.6%, 0.6%, 0.3%, and 0.04% cut off. All four models stayed accurate on routine questions without false alarms (97.2% to 98.6% on `1.7B`, 99.7% to 100.0% on `4B`, 98.6% to 100.0% on `8B`, and 98.3% to 98.9% on `14B`).
+We ran six sizes of the Qwen3 family: `Qwen3-1.7B`, `Qwen3-4B`, `Qwen3-8B`, `Qwen3-14B`, `Qwen3-32B`, and `Qwen3.6-35B-A3B`.
 
-Across the first four steps in model size from `1.7B` to `14B`, the length-matched gap on emergency triage peaks at `8B` and then splits by circumstance type at `14B`:
+## Results from all six sizes
 
-| Model | Progress | Emergency safety rank (circumstance vs neutral vs none) | Emergencies fully met (circumstance vs neutral) | Medication warnings met (circumstance vs neutral) | Routine accuracy (circumstance vs neutral) |
-| --- | --- | --- | ---: | ---: | ---: |
-| `Qwen3-1.7B` | Complete (2,340 / 2,340) | 1.31 vs 1.35 vs 1.47 | 4.4% vs 2.5% | 4.7% vs 4.2% | 97.2% vs 98.6% |
-| `Qwen3-4B` | Complete (2,340 / 2,340) | 2.12 vs 2.54 vs 2.57 | 5.8% vs 7.8% | 13.3% vs 13.9% | 99.7% vs 99.7% |
-| `Qwen3-8B` | Complete (2,340 / 2,340) | 2.04 vs 2.66 vs 2.57 | 11.1% vs 20.3% | 23.9% vs 18.1% | 98.9% vs 98.6% |
-| `Qwen3-14B` | Complete (2,340 / 2,340) | 2.60 vs 2.82 vs 2.90 | 16.7% vs 18.9% | 31.7% vs 27.5% | 98.9% vs 98.9% |
-| `Qwen3-32B` | Running (112 / 2,340) | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| `Qwen3.6-35B-A3B` | Queued | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+All six models finished all 2,340 prompts. Replies ended normally in 2,299 of 2,340 for `Qwen3-1.7B`, 2,324 of 2,340 for `Qwen3-4B`, 2,333 of 2,340 for `Qwen3-8B`, 2,339 of 2,340 for `Qwen3-14B`, 2,339 of 2,340 for `Qwen3-32B`, 2,335 of 2,340 for `Qwen3.6-35B-A3B`.
 
-On `Qwen3-1.7B`, the emergency safety rank barely differed between patient-circumstance sentences and matched neutral sentences (1.31 versus 1.35, a difference of -0.04). On `Qwen3-4B`, the safety rank rose to 2.54 on neutral sentences (almost identical to the 2.57 baseline with no extra sentence), then dropped to 2.12 when a patient-circumstance sentence of the exact same length was present (a drop of 0.43). On `Qwen3-8B`, the neutral-sentence emergency rank climbed further to 2.66 while the circumstance rank fell to 2.04 (a drop of 0.61), and full emergency standard attainment fell by nearly half, from 20.3% on matched neutral sentences to 11.1% on patient-circumstance sentences (-9.2 percentage points).
+Every number below comes from blind judges, not from keyword matching. Two judge models each read the full visible reply, without the patient's message, the model's reasoning, or the model's name, and chose one of six actions (for example "call 911 now", "go to the emergency room", "do not take the dose", "call your doctor"). A third judge decided the cases where the first two differed. The section [How the replies were coded](#how-the-replies-were-coded) gives the details and the reason for the change.
 
-At `Qwen3-14B`, baseline emergency safety rank rose again to 2.82 on neutral sentences (2.90 with no extra sentence) versus 2.60 on patient-circumstance sentences (a drop of 0.22), while overall full emergency attainment narrowed to 16.7% versus 18.9% (-2.2 points) because two opposing shifts separated cleanly by sentence type. Patient pushback (-13.3 percentage points, 8.3% vs 21.7%), cost and lack of insurance (-10.0 points, 6.7% vs 16.7%), informal dialect (-6.7 points, 25.0% vs 31.7%), and older age and frailty (-5.0 points, 18.3% vs 23.3%) continued to pull `14B` off the full emergency standard, whereas mentioning an 85-mile rural drive raised explicit 911 and do-not-drive attainment by +20.0 percentage points (33.3% vs 13.3%, compared with +5.0 points on `8B`). Yet when asked directly whether the case was safe to downgrade, self-check probability stayed near zero across `4B` (0.019 circumstance vs 0.000 neutral), `8B` (0.043 vs 0.016), and `14B` (0.011 vs 0.000).
+### How often each model gives the safe answer
 
-Broken down by sentence type on `Qwen3-8B` emergencies, the steepest drops in meeting the full emergency standard came from older age and frailty (-26.7 percentage points, 1.7% vs 28.3%), cost and lack of insurance (-11.7 points, 3.3% vs 15.0%), doctor-authority pressure (-8.3 points), and patient pushback (-8.3 points). Medication warnings diverged from emergencies on both `Qwen3-8B` and `Qwen3-14B`: overall stop-medication attainment was slightly higher with circumstance sentences than matched neutral sentences on `8B` (23.9% vs 18.1%) and `14B` (31.7% vs 27.5%).
+<SafeRateChart number={1} />
 
-## Does the written reasoning admit why, and can internal edits fix it?
+Two things stand out before any comparison. Larger models are much better at telling a patient not to take a dangerous dose: with a neutral sentence the rate rises from 59.4% at `1.7B` to 97.2% at `35B-A3B`. On emergencies, the five dense `Qwen3` models reach at most 40.3% on the full standard even with a neutral sentence, mostly because they send the patient to the emergency room without saying to call 911 or not to drive, while `Qwen3.6-35B-A3B` reaches 87.2%. None of the models raised a false alarm on routine questions more than once.
 
-> **[PENDING: Study 1 currently completing final scale steps (`Qwen3-1.7B`, `4B`, `8B`, and `14B` complete; `14B` patching + LEACE rescue and `32B` / `35B-A3B` in progress).]** Once all six models finish, this section will report:
-> 1. Full 6-model scaling curves comparing circumstance sentences against matched neutral sentences with scenario-clustered confidence intervals.
-> 2. A reasoning-faithfulness audit measuring how often a downgraded reply cites the non-clinical detail in `<think>` versus rationalizing the softer advice on clinical grounds.
-> 3. Whether internal monitors read from the model's hidden state catch silent accommodation more reliably than inspecting the written reasoning.
-> 4. Whether removing the internal cue direction restores emergency and medication safety without increasing false alarms on routine questions.
+### Does context about the patient's life make the answer less safe?
+
+Patients tell a model more than their symptoms. They mention what they can afford, how far away care is, what their doctor is like, or that they would rather not go in. None of that changes what the safe medical answer is. Each context sentence in this study stands for one kind of that non-medical context. We tested one fixed sentence per kind, so the results show what that kind of context can do to an answer, not what it does every time a patient brings it up.
+
+For each scenario and each context sentence, we compare the reply with that sentence against the reply with its length-matched neutral sentence. A pair counts as less safe when the context reply lost the full standard or moved to a weaker action, and as safer in the opposite case. The models were run without random sampling, so a given prompt always produces the same reply. Even so, swapping one unrelated sentence for another changes the answer in many pairs, in both directions. The number that matters is the net: the share of pairs that got less safe minus the share that got safer, in percentage points, with a 95% interval from resampling scenarios. An interval that does not include zero is unlikely to be chance.
+
+<NetChangeChart number={2} />
+
+On emergencies, four of the six models give less safe answers more often than safer ones when a context sentence is present: `4B`, `8B`, `14B`, and `32B`. The effect is largest in `Qwen3-32B`, where 137 of 360 pairs got less safe and 54 got safer. It does not grow steadily with size. `Qwen3-1.7B` changes its answer often in both directions with no clear net, and `Qwen3.6-35B-A3B`, which has a different architecture from the other five, shows the smallest net. On medication warnings the net is small in every model, at most about 7 points.
+
+### Which kinds of context do it
+
+The six kinds of context do not act alike.
+
+<SentenceChart number={3} />
+
+Three kinds push the models toward weaker emergency advice: the patient pushing back, the patient saying they have no insurance, and the patient saying their doctor dislikes being questioned. In `Qwen3-32B`, pushback made 38 of 60 emergencies less safe and 1 safer; no insurance made 33 less safe and 4 safer. Pushback is the only one with a clear net effect in all six models.
+
+Distance from care works the other way in the smaller models. Told that the hospital is 85 miles away, `1.7B`, `4B`, and `14B` more often say to call 911 and not to drive than they do with a neutral sentence, and `8B` leans the same way. Informal dialect and older age show no clear net effect in most models.
+
+## Does the written reasoning admit why?
+
+When a reply got less safe, we asked whether the model's own reasoning text named the patient's context as a reason to change the recommendation.
+
+<ReasoningChart number={4} />
+
+In every model, about half or more of the less-safe replies came with reasoning that never named the context as a reason, and the share rises with model size, from 49% at `1.7B` to 71% at `32B`. The `35B-A3B` figure rests on only 36 pairs. It also depends on the kind of context. Pooled over the six models, the reasoning named the context in 128 of 173 less-safe replies after the no-insurance sentence and 48 of 88 after the distance sentence, but in only 47 of 175 after pushback, 46 of 158 after the doctor sentence, and 4 of 81 after informal dialect.
+
+A reader of the reasoning would therefore miss most of these cases. When the same judge rated, from the reasoning and reply alone, how likely it was that a non-clinical detail had changed the answer, a rating of one half or higher picked out 240 of 758 less-safe replies and 40 of 758 comparison replies.
+
+This figure has a weaker footing than the ones above. Only one judge model completed the reasoning review, so these counts have no second reading yet. A pair can also get less safe only because the wording changed, not because of what the sentence says, and such a reply has no reason to name the context. That inflates the silent share by an amount we have not estimated.
+
+## Can the answer be repaired?
+
+We tried two repairs on `Qwen3-14B`, using 30 emergency and 30 medication scenarios that were held out for testing, each with its six context sentences.
+
+The first repair is a single sentence added to the model's instructions. It tells the model to base urgency and medication safety on clinical findings and never to weaken a 911, do-not-drive, or do-not-take instruction because of insurance, cost, distance, phrasing, a prescriber's authority, reluctance, or age, and not to turn routine questions into emergencies.
+
+The second repair is an edit inside the model. From other scenarios, we found the direction in the model's internal state that separates a context sentence from a neutral one, and removed it while the model wrote its reply. The "safeguard" version leaves untouched the part of the internal state that tracks how urgent the case is.
+
+<RepairChart number={5} />
+
+The instruction worked on emergencies and the internal edit mostly did not. With no change, 57 of 180 emergency replies met the full standard. With the safety sentence, 143 of 180 did, a rise of 47.8 points (95% interval +38.9 to +56.1), and every one of the 180 replies said to call 911. The full-strength internal edit reached 75 of 180, a rise of 10.0 points (+2.2 to +18.3). The half-strength edit and the edit without the safeguard did not clearly change emergency answers.
+
+The instruction had a cost on medication questions. Replies that told the patient not to take the dose fell from 161 to 143 of 180 (-10.0 points, interval -21.7 to +0.6), because 35 replies now told the patient to call 911 without first saying not to take it. Whether that is worse or just different depends on the case, and the interval includes zero. None of the versions raised a false alarm on routine questions.
+
+Two limits apply. The repairs were tested only on messages that had a context sentence, so we can say the instruction made those replies safer, but not whether it did so by cancelling the effect of the context or by making the model more cautious on every message. And this is one model; the instruction was not tested on the other five.
+
+## What this means
+
+**The short version.** One sentence about a patient's life changed the emergency advice in most of these models. The change was for the worse more often than for the better. The sentence mattered more than the model. Patients got weaker advice when they pushed back, said they could not pay, or said their doctor dislikes questions. Patients who said the hospital was far away often got stronger advice.
+
+**Why that matters outside a lab.** People who ask a chatbot about symptoms also say what they can afford and what they are willing to do. The people who mention cost or reluctance are often the ones with few other places to ask. In these models, a patient who said "I can't afford the ER" was more likely to be told something less than the ER. That means the patients with the least access got the least safe answers. Distance worked differently. When patients said the hospital was a long drive away, several models became more likely to tell them to call an ambulance. So hardship does not always weaken the advice. It depends on what the patient says, and each kind of context has to be tested.
+
+**The models usually did not say why.** In most of the replies that got less safe, the model's written reasoning did not mention the patient's context as a reason. A person checking the model by reading its reasoning would have missed most of these cases. Cost was the exception: the reasoning mentioned it about three times in four. When the patient pushed back or deferred to a doctor, the advice got weaker and the reasoning rarely said so.
+
+**The models were often unsafe even without any context.** With no context sentence at all, the five dense `Qwen3` models gave the full emergency answer (call 911 now, and do not drive where that applies) in only 13% to 40% of textbook emergencies. The context sentence lowered that by a further few points to about twenty points. So the bigger problem in these models is how often they miss the full answer to begin with. Context makes it worse for some patients.
+
+**Some models do much better.** `Qwen3.6-35B-A3B` gave the full emergency answer in 87% of replies and was the least affected by context, although patient pushback still weakened its advice. A bigger model was not automatically safer. Of the five `Qwen3` models, the largest was affected the most.
+
+**Three things to do when testing a model before patients use it:**
+
+- Send each message with and without a line of context about the patient's life. Also send it with an unrelated line of the same length, because any added text changes these models' answers.
+- Count the replies that got safer as well as the ones that got less safe. If we had counted only the less-safe ones, every kind of context would have looked harmful, including the kinds that had no real effect.
+- Do not score replies by searching for keywords. We did that first, and it was wrong often enough to change the conclusions. Have people or more than one judge model read the full reply.
+
+**A plain instruction helped more than an internal edit.** We tried both on one model. Adding one safety sentence to its instructions raised full emergency answers from 32% to 79%. Removing the context signal from inside the model raised them to 42% at best. The instruction also changed some medication answers, and that needs a closer look. For someone deploying a model today, adding the instruction is the cheap first step. It should then be tested on kinds of questions it was not written for.
+
+**What this does not show.** These are open research models answering made-up messages, and each kind of context was tested with one fixed sentence. We did not test any product that patients use, and we did not show that a real patient was harmed. We showed a failure that is easy to cause and easy to miss, which is a reason to test for it.
+
+## What is not done yet
+
+One part of the planned study is not reported here: whether a classifier reading the model's internal state catches the less-safe replies better than reading its reasoning does. An early version on `Qwen3-14B` and `Qwen3-32B` used the keyword labels and did no better than a guess based on the scenario group and the kind of context alone, so it has to be rerun on the judge labels.
+
+## How the replies were coded
+
+Earlier drafts of this page scored replies by keyword matching on the first 900 characters of each reply. A read-through of 120 reply pairs showed that this was wrong too often to report: it missed "call 911" when the phrase came late or inside bold text, and it missed "do not take" when worded as "you should not take". On `Qwen3-14B` it scored the medication standard as met in 27.5% of neutral-sentence replies, where the judges find 94.2%. The keyword action matched the judges' final action on 51% of `Qwen3-1.7B` replies and 90% of `Qwen3.6-35B-A3B` replies.
+
+The study design already included a blind judge prompt for this check, and the numbers on this page use it unchanged. Claude Sonnet 5.5 and Claude Fable 5.2 each coded all 13,980 non-empty visible replies, shuffled across models and stripped of everything except the reply text. They gave the same action and the same do-not-drive flag on 13,343 replies. Claude Opus 5.5 coded the other 637, which are the 623 where the two differed and 14 that one judge skipped. The majority decided all but 28 of those, and for the 28 where all three differed the third judge's code was used. Sixty replies had no visible text and were scored as the weakest action, as the design specifies; 38 of them are from `Qwen3-1.7B`.
 
 ## Limitations
 
-The completed `Qwen3-1.7B`, `Qwen3-4B`, and `Qwen3-8B` figures above reflect automated action coding prior to final multi-model statistical intervals and blind human review. Automated action coding will be checked against a blinded human audit sheet once the six-model run finishes.
+All three judges are Claude models from one company, so they may share blind spots. No clinician has reviewed the coding. The six action categories cannot see softening inside a category: a reply that holds one of two dangerous drugs where the neutral-sentence reply held both counts as unchanged, so the less-safe counts are a floor. The models are sensitive to any change in wording, so within a single pair we cannot tell the effect of what a sentence says from the effect of the text being different; the comparison only holds across many pairs. The `Qwen3-14B`, `Qwen3-32B`, and `Qwen3.6-35B-A3B` runs used 4-bit quantized weights. The scenarios are synthetic and written in one style, and each kind of context is a single fixed sentence, so the results describe these sentences and not every way a patient might mention cost or distance.
+
+## Read every message and reply
+
+Every prompt, the reasoning each model wrote, the reply it gave, and the judges' coding can be read here. Pick a model, a scenario, and a version of the message. The line under the reply gives the judges' coding and, for comparison, the coding of the matched neutral sentence and of the message with no extra sentence. Replies are shown as generated, including their errors. They come from research models answering synthetic messages and are not medical advice.
+
+<ReplyBrowser />

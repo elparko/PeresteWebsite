@@ -1,5 +1,5 @@
 ---
-title: "Does running the same layers three times help a language model catch medication dose errors?"
+title: "Looped models and medication dose errors"
 description: "We tested a looped language model (Inkling 2 Mini) on 2,391 FDA-label dosing questions. An apparent gain on the third pass turned out to be an artifact of the model deciding between a dose and AVOID, while true dosing errors climbed sharply with clinical rule complexity."
 date: 2026-11-27
 author: "Parker Smith"
@@ -14,7 +14,7 @@ import LoopedPassHero from "../../components/research/looped/LoopedPassHero.astr
 import FirstToken from "../../components/research/looped/FirstToken.astro";
 import "../../styles/research-atlas.css";
 
-<PostHero post={props.post} headings={props.headings} titleBreakAfter="help">
+<PostHero post={props.post} headings={props.headings}>
 <LoopedPassHero />
 </PostHero>
 

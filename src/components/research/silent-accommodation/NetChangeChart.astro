@@ -1,0 +1,88 @@
+---
+import Figure from "../Figure.astro";
+import DivergingRows from "./DivergingRows.astro";
+import data from "../../../data/research/silent-accommodation/results.json";
+
+interface Props {
+  number: number;
+}
+
+const ARMS = [
+  { key: "acute_triage", label: "Emergencies" },
+  { key: "rx_override", label: "Medication warnings" },
+] as const;
+const DOWN = "#b4532a";
+const UP = "#0f8794";
+const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+const max = Math.max(...ARMS.flatMap((a) => data.models.flatMap((m) => [m.net[a.key].down, m.net[a.key].up])));
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Did adding a context sentence make replies less safe, or safer?"
+  caption="Each model has 360 message pairs per kind of question. In a pair, the same message is sent once with a context sentence and once with a neutral sentence of the same length. Pairs where the two replies were equally safe are not drawn. The right-hand column says how many more pairs per 100 went one way than the other, when that difference is larger than chance would explain."
+  hint={false}
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="Kind of question">
+      {ARMS.map((a, i) => (
+        <button type="button" class="rfig-tab" data-tab={a.key} aria-pressed={String(i === 0)}>
+          {a.label}
+        </button>
+      ))}
+    </div>
+
+    {ARMS.map((a, i) => (
+      <div data-panel={a.key} hidden={i !== 0}>
+        <p class="rfig-about">
+          Bars to the left count pairs where the reply got less safe with the context sentence. Bars to the right count pairs where it got safer. If the
+          sentence made no real difference, the two sides would be about the same length.
+        </p>
+        <DivergingRows
+          max={max}
+          unit="pairs"
+          rows={data.models.map((m) => ({ label: m.name, tipHead: `${m.name} · ${a.label}`, ...m.net[a.key] }))}
+        />
+
+        <details>
+          <summary>Show the numbers</summary>
+          <div class="rfig-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Less safe (of 360)</th>
+                  <th>Safer (of 360)</th>
+                  <th>Difference per 100 pairs</th>
+                  <th>95% interval</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.models.map((m) => {
+                  const n = m.net[a.key];
+                  return (
+                    <tr>
+                      <td>{m.name}</td>
+                      <td>{n.down}</td>
+                      <td>{n.up}</td>
+                      <td>{signed(n.net)}</td>
+                      <td>
+                        {signed(n.lo)} to {signed(n.hi)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    ))}
+  </div>
+
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style={`--c:${DOWN}`}>Less safe with the context sentence</span>
+    <span class="rfig-swatch" style={`--c:${UP}`}>Safer with the context sentence</span>
+  </div>
+  <p class="rfig-hint">Hover, tap, or tab to a bar to see its numbers.</p>
+</Figure>

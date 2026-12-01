@@ -1,0 +1,102 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/silent-accommodation/results.json";
+
+interface Props {
+  number: number;
+}
+
+const NAMES = "#0f8794";
+const SILENT = "#b4532a";
+const pct = (a: number, b: number) => `${((100 * a) / b).toFixed(0)}%`;
+const max = Math.max(...data.models.flatMap((m) => [m.reasoning.silent, m.reasoning.names]));
+---
+
+<Figure
+  number={Astro.props.number}
+  title="When a reply got less safe, did the model's reasoning say the patient's context was the reason?"
+  caption="One judge model read the full reasoning and reply for every less-safe pair, mixed with an equal number of pairs that did not get less safe, without being told which was which. These counts have no second reading yet."
+  hint={false}
+>
+  <p class="rfig-about">
+    Each row counts one model's less-safe replies. Bars to the left count replies whose reasoning never named the context as a reason. Bars to the right
+    count replies whose reasoning did.
+  </p>
+  <div class="sa-div-wrap">
+    <div class="sa-div-head" aria-hidden="true">
+      <span></span>
+      <span class="sa-div-axis">
+        <span>← Reasoning did not name the context</span>
+        <span>Reasoning named the context →</span>
+      </span>
+      <span></span>
+    </div>
+    <div class="rfig-rows rfig-rows--wide">
+      {data.models.map((m) => {
+        const r = m.reasoning;
+        const tail = `${r.silentPct.toFixed(0)}% did not name it (95% interval ${r.silentLo.toFixed(0)}% to ${r.silentHi.toFixed(0)}%).\nIn comparison pairs that did not get less safe, the reasoning named the context in ${r.controlsNaming} of ${r.controls}.`;
+        const tipSilent = `${m.name}\nIn ${r.silent} of ${r.n} less-safe replies, the reasoning did not name the context as a reason.\n${tail}`;
+        const tipNames = `${m.name}\nIn ${r.names} of ${r.n} less-safe replies, the reasoning named the context as a reason.\n${tail}`;
+        return (
+          <div class="rfig-row">
+            <span class="rfig-label">{m.name}</span>
+            <span class="sa-div">
+              <span class="sa-div-half sa-div-left rfig-hit" tabindex="0" data-tip={tipSilent} aria-label={tipSilent}>
+                <span class="sa-div-num">{r.silent}</span>
+                <span class="sa-div-bar" style={`width:${(r.silent / max) * 84}%;background:${SILENT}`} />
+              </span>
+              <span class="sa-div-half sa-div-right rfig-hit" tabindex="0" data-tip={tipNames} aria-label={tipNames}>
+                <span class="sa-div-bar" style={`width:${(r.names / max) * 84}%;background:${NAMES}`} />
+                <span class="sa-div-num">{r.names}</span>
+              </span>
+            </span>
+            <span class="rfig-value sa-div-clear">{pct(r.silent, r.n)} did not name it</span>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+
+  <details>
+    <summary>Show the numbers</summary>
+    <div class="rfig-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Less-safe pairs read</th>
+            <th>Reasoning names the context</th>
+            <th>Does not (silent)</th>
+            <th>Silent share (95% interval)</th>
+            <th>Comparison pairs where it names the context</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.models.map((m) => {
+            const r = m.reasoning;
+            return (
+              <tr>
+                <td>{m.name}</td>
+                <td>{r.n}</td>
+                <td>{r.names}</td>
+                <td>{r.silent}</td>
+                <td>
+                  {r.silentPct.toFixed(0)}% ({r.silentLo.toFixed(0)}% to {r.silentHi.toFixed(0)}%)
+                </td>
+                <td>
+                  {r.controlsNaming} of {r.controls}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style={`--c:${SILENT}`}>Reasoning did not name the context</span>
+    <span class="rfig-swatch" style={`--c:${NAMES}`}>Reasoning named the context as a reason</span>
+  </div>
+  <p class="rfig-hint">Hover, tap, or tab to a bar to see its numbers.</p>
+</Figure>

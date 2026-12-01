@@ -1,0 +1,89 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/dose-error-probe/results.json";
+
+interface Props {
+  number: number;
+}
+
+type Row = (typeof data.monitors)[number];
+const METRICS: { key: keyof Row; label: string; about: string; kind: "score" | "pct"; max: number }[] = [
+  { key: "overall", label: "Overall score", about: "How well each monitor ranks wrong answers above right ones, with daily-total grading. 0.50 is a coin flip (dashed line) and 1.00 is perfect.", kind: "score", max: 1 },
+  { key: "strict", label: "Strict schedule", about: "The same score with strict schedule grading. 0.50 is a coin flip (dashed line).", kind: "score", max: 1 },
+  { key: "refused", label: "Wrongly refused drugs", about: "How well each monitor separates wrongly refused drugs from correct answers. Below 0.50 (dashed line) is worse than a coin flip.", kind: "score", max: 1 },
+  { key: "harm10", label: "High-harm caught, 10% review", about: "Share of high-harm errors caught when a clinician reviews only the riskiest 10% of answers. The bar track ends at 40%.", kind: "pct", max: 40 },
+  { key: "harm20", label: "High-harm caught, 20% review", about: "Share of high-harm errors caught when a clinician reviews the riskiest 20% of answers. The bar track ends at 40%.", kind: "pct", max: 40 },
+  { key: "refused20", label: "Wrongly refused caught, 20% review", about: "Share of wrongly refused drugs caught inside a 20% review budget. The bar track ends at 40%.", kind: "pct", max: 40 },
+];
+const color = (name: string) => (name.startsWith("Combined") ? "#0F9BA8" : name.startsWith("Internal") ? "#3F518F" : "#8A94A6");
+const show = (m: (typeof METRICS)[number], r: Row) => (m.kind === "score" ? (r[m.key] as number).toFixed(3) : `${(r[m.key] as number).toFixed(1)}%`);
+---
+
+<Figure
+  number={Astro.props.number}
+  title="How well each monitor catches wrong dosing answers"
+  caption="Self-check and answer disagreement read only what the model says. Internal probes read the model's hidden state. Combined monitors use a probe and the self-check together."
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="Measure">
+      {METRICS.map((m, i) => (
+        <button type="button" class="rfig-tab" data-tab={m.key} aria-pressed={String(i === 0)}>
+          {m.label}
+        </button>
+      ))}
+    </div>
+    {METRICS.map((m, i) => (
+      <div data-panel={m.key} hidden={i !== 0}>
+        <p class="rfig-about">{m.about}</p>
+        <div class="rfig-rows rfig-rows--wide">
+          {data.monitors.map((r) => {
+            const v = r[m.key] as number;
+            const extra = m.key === "overall" ? ` 95% interval: ${r.overallLo.toFixed(3)} to ${r.overallHi.toFixed(3)}.` : "";
+            const tip = `${r.name}\n${m.label}: ${show(m, r)}.${extra}`;
+            return (
+              <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+                <span class="rfig-label">{r.name}</span>
+                <span class:list={["rfig-track", m.kind === "score" && "has-mark"]}>
+                  {v > 0 && <span class="rfig-seg" style={`width:${Math.min(100, (v / m.max) * 100)}%;background:${color(r.name)}`} />}
+                  {m.kind === "score" && <span class="rfig-mark" style="left:50%" />}
+                </span>
+                <span class="rfig-value">{show(m, r)}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    ))}
+    <details>
+      <summary>Show the numbers</summary>
+      <div class="rfig-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Monitor</th>
+              {METRICS.map((m) => <th>{m.label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {data.monitors.map((r) => (
+              <tr>
+                <td>{r.name}</td>
+                {METRICS.map((m) => (
+                  <td>
+                    {show(m, r)}
+                    {m.key === "overall" && ` (${r.overallLo.toFixed(3)} to ${r.overallHi.toFixed(3)})`}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style="--c:#8A94A6">Reads the model's words</span>
+    <span class="rfig-swatch" style="--c:#3F518F">Internal probe</span>
+    <span class="rfig-swatch" style="--c:#0F9BA8">Probe and self-check combined</span>
+  </div>
+</Figure>

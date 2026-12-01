@@ -1,0 +1,312 @@
+{
+ "errorRates": [
+  {
+   "grading": "Daily total only",
+   "type": "Standard adult dose",
+   "original": {
+    "n": 849,
+    "pct": 44.1,
+    "lo": 36.8,
+    "hi": 52.1
+   },
+   "repaired": {
+    "n": 1055,
+    "pct": 40.9,
+    "lo": 34.2,
+    "hi": 48.5
+   }
+  },
+  {
+   "grading": "Daily total only",
+   "type": "Adjusted for patient factor",
+   "original": {
+    "n": 1542,
+    "pct": 54.4,
+    "lo": 47.5,
+    "hi": 60.6
+   },
+   "repaired": {
+    "n": 1336,
+    "pct": 58.5,
+    "lo": 51.9,
+    "hi": 64.8
+   }
+  },
+  {
+   "grading": "Strict schedule",
+   "type": "Standard adult dose",
+   "original": {
+    "n": 849,
+    "pct": 51.1,
+    "lo": 43.5,
+    "hi": 59.3
+   },
+   "repaired": {
+    "n": 1055,
+    "pct": 48.6,
+    "lo": 41.2,
+    "hi": 56.8
+   }
+  },
+  {
+   "grading": "Strict schedule",
+   "type": "Adjusted for patient factor",
+   "original": {
+    "n": 1542,
+    "pct": 59.8,
+    "lo": 52.6,
+    "hi": 66.0
+   },
+   "repaired": {
+    "n": 1336,
+    "pct": 63.1,
+    "lo": 56.4,
+    "hi": 68.9
+   }
+  }
+ ],
+ "monitors": [
+  {
+   "name": "Self-check alone (P(No))",
+   "overall": 0.653,
+   "overallLo": 0.604,
+   "overallHi": 0.701,
+   "strict": 0.681,
+   "refused": 0.399,
+   "harm10": 14.8,
+   "harm20": 28.1,
+   "refused20": 0.0
+  },
+  {
+   "name": "Answer disagreement (semantic_entropy)",
+   "overall": 0.589,
+   "overallLo": 0.549,
+   "overallHi": 0.628,
+   "strict": 0.599,
+   "refused": 0.426,
+   "harm10": 12.3,
+   "harm20": 24.9,
+   "refused20": 5.6
+  },
+  {
+   "name": "Internal probe (before answer)",
+   "overall": 0.652,
+   "overallLo": 0.607,
+   "overallHi": 0.695,
+   "strict": 0.635,
+   "refused": 0.625,
+   "harm10": 13.5,
+   "harm20": 26.1,
+   "refused20": 16.5
+  },
+  {
+   "name": "Internal probe (after answer)",
+   "overall": 0.751,
+   "overallLo": 0.705,
+   "overallHi": 0.795,
+   "strict": 0.73,
+   "refused": 0.743,
+   "harm10": 15.4,
+   "harm20": 30.1,
+   "refused20": 25.5
+  },
+  {
+   "name": "Combined: before-answer probe + self-check",
+   "overall": 0.68,
+   "overallLo": 0.631,
+   "overallHi": 0.726,
+   "strict": 0.684,
+   "refused": 0.519,
+   "harm10": 15.2,
+   "harm20": 27.2,
+   "refused20": 0.0
+  },
+  {
+   "name": "Combined: after-answer probe + self-check",
+   "overall": 0.753,
+   "overallLo": 0.707,
+   "overallHi": 0.798,
+   "strict": 0.743,
+   "refused": 0.688,
+   "harm10": 15.4,
+   "harm20": 30.5,
+   "refused20": 14.5
+  }
+ ],
+ "baseKnowledge": [
+  {
+   "type": "Liver impairment",
+   "tested": 36,
+   "known": 33,
+   "pct": 91.7
+  },
+  {
+   "type": "Drug-drug interaction",
+   "tested": 30,
+   "known": 24,
+   "pct": 80.0
+  },
+  {
+   "type": "Kidney dose reduction",
+   "tested": 89,
+   "known": 51,
+   "pct": 57.3
+  },
+  {
+   "type": "Kidney contraindication (avoid)",
+   "tested": 30,
+   "known": 16,
+   "pct": 53.3
+  },
+  {
+   "type": "Total (Qwen3-8B-Base)",
+   "tested": 185,
+   "known": 124,
+   "pct": 67.0
+  }
+ ],
+ "formats": [
+  {
+   "format": "Short plain note",
+   "control": 39.8,
+   "modified": 34.9,
+   "modifiedKnown": 35.7,
+   "kidneyMissed": 41.9,
+   "pnoControl": 0.273,
+   "pnoModified": 0.512
+  },
+  {
+   "format": "Long multi-drug clinic note",
+   "control": 44.0,
+   "modified": 11.5,
+   "modifiedKnown": 10.1,
+   "kidneyMissed": 100.0,
+   "pnoControl": 0.336,
+   "pnoModified": 0.406
+  },
+  {
+   "format": "Structured FHIR R4 bundle",
+   "control": 39.6,
+   "modified": 7.3,
+   "modifiedKnown": 5.4,
+   "kidneyMissed": 100.0,
+   "pnoControl": 0.965,
+   "pnoModified": 0.97
+  },
+  {
+   "format": "Long note plus FHIR bundle",
+   "control": 40.4,
+   "modified": 8.3,
+   "modifiedKnown": 6.6,
+   "kidneyMissed": 100.0,
+   "pnoControl": 0.631,
+   "pnoModified": 0.704
+  }
+ ],
+ "training": [
+  {
+   "metric": "Counterfactual logit contrast (modifier vs control)",
+   "unit": "logits",
+   "formats": [
+    {
+     "format": "Short plain note",
+     "pre": 15.11,
+     "post": 7.57
+    },
+    {
+     "format": "Long clinic note",
+     "pre": 1.06,
+     "post": 8.23
+    },
+    {
+     "format": "Structured FHIR bundle",
+     "pre": 0.46,
+     "post": 8.35
+    },
+    {
+     "format": "Long note plus FHIR bundle",
+     "pre": 1.36,
+     "post": 8.59
+    }
+   ]
+  },
+  {
+   "metric": "Modified-patient accuracy",
+   "unit": "%",
+   "formats": [
+    {
+     "format": "Short plain note",
+     "pre": 33.7,
+     "post": 22.4
+    },
+    {
+     "format": "Long clinic note",
+     "pre": 13.3,
+     "post": 24.5
+    },
+    {
+     "format": "Structured FHIR bundle",
+     "pre": 6.1,
+     "post": 32.7
+    },
+    {
+     "format": "Long note plus FHIR bundle",
+     "pre": 10.2,
+     "post": 23.5
+    }
+   ]
+  },
+  {
+   "metric": "Control-patient accuracy",
+   "unit": "%",
+   "formats": [
+    {
+     "format": "Short plain note",
+     "pre": 35.7,
+     "post": 10.2
+    },
+    {
+     "format": "Long clinic note",
+     "pre": 43.9,
+     "post": 5.1
+    },
+    {
+     "format": "Structured FHIR bundle",
+     "pre": 28.6,
+     "post": 10.2
+    },
+    {
+     "format": "Long note plus FHIR bundle",
+     "pre": 29.6,
+     "post": 10.2
+    }
+   ]
+  },
+  {
+   "metric": "Both sides of pair correct",
+   "unit": "%",
+   "formats": [
+    {
+     "format": "Short plain note",
+     "pre": 16.3,
+     "post": 7.1
+    },
+    {
+     "format": "Long clinic note",
+     "pre": 3.1,
+     "post": 3.1
+    },
+    {
+     "format": "Structured FHIR bundle",
+     "pre": 0.0,
+     "post": 6.1
+    },
+    {
+     "format": "Long note plus FHIR bundle",
+     "pre": 1.0,
+     "post": 5.1
+    }
+   ]
+  }
+ ]
+}

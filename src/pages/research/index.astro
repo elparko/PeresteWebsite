@@ -56,7 +56,7 @@ const studies = [
   title="Research · Pereste Health"
   description="Pereste Health publishes safety research on how language models used in healthcare handle medications and medical advice, with the methods and results of each study."
 >
-  <PageOpening label="Research" title="Safety research on the AI models used in healthcare.">
+  <PageOpening label="Research" title={"Safety research on the AI\u00a0models used in\u00a0healthcare."}>
     <p>
       We study how language models handle medications and medical advice, in openly released models (Qwen,
       MedGemma, Llama) and in Claude. Each study publishes its methods and results.
@@ -284,5 +284,10 @@ const studies = [
   }
   .guide-line p {
     max-width: 44rem;
+  }
+  @media (min-width: 1024px) {
+    :global(.page-opening.has-figure .po-head h1) {
+      font-size: clamp(2.1rem, 3.7vw, 2.8rem);
+    }
   }
 </style>

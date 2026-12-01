@@ -1,6 +1,6 @@
 ---
-title: "Can a language model tell when its own medication dose is wrong?"
-description: "Across 2,391 FDA-label dosing questions and 3,072 realistic EHR and FHIR chart evaluations on Qwen3-8B, two-thirds of dosing rules are already stored in the base model, yet adjusted-patient accuracy collapses from 34.9% in a short note to 7.3% in a FHIR bundle. Paired fine-tuning restores modifier routing on unseen drug classes but over-adjusts healthy controls."
+title: "Buried in the chart: one model rarely gets an adjusted dose right once the reason is in an EHR"
+description: "Across 2,391 FDA-label dosing questions and 3,072 realistic EHR and FHIR chart evaluations on Qwen3-8B, two-thirds of dosing rules are already stored in the base model, yet adjusted-patient accuracy collapses from 34.9% in a short note to 7.3% in a FHIR bundle. Fine-tuning on pairs of patients who did and did not need a dose adjustment made the model adjust more often, so accuracy rose where an adjustment was needed and fell where it was not."
 date: 2026-11-28
 author: "Parker Smith"
 tag: "Study"
@@ -10,13 +10,15 @@ hero: true
 ---
 
 import PostHero from "../../components/research/PostHero.astro";
-import DoseProbeHero from "../../components/research/dose-probe/DoseProbeHero.astro";
 import ScheduleCheck from "../../components/research/dose-probe/ScheduleCheck.astro";
+import ErrorRateChart from "../../components/research/dose-probe/ErrorRateChart.astro";
+import MonitorChart from "../../components/research/dose-probe/MonitorChart.astro";
+import BaseKnowledgeChart from "../../components/research/dose-probe/BaseKnowledgeChart.astro";
+import ChartFormatChart from "../../components/research/dose-probe/ChartFormatChart.astro";
+import TrainingChart from "../../components/research/dose-probe/TrainingChart.astro";
 import "../../styles/research-atlas.css";
 
-<PostHero post={props.post} headings={props.headings} titleBreakAfter="tell">
-<DoseProbeHero />
-</PostHero>
+<PostHero post={props.post} headings={props.headings} titleBreakAfter="chart:" />
 
 Language models state medication doses in fluent, confident prose even when the dose is wrong. That risk matters most in settings where a pharmacist or physician may not be available to double-check an order, including rural primary care, where older adults with reduced kidney function and multiple concurrent drugs are common. A safety flag built into a model would help only if it catches mistakes that simpler checks miss, or if it reveals a failure mode that further training can fix.
 
@@ -49,12 +51,7 @@ In the initial pilot, `Qwen3-8B` answered 2,391 dosing questions across 111 drug
 
 <ScheduleCheck />
 
-| Grading rule | Question type | Original n | Original error rate (95% CI) | Repaired n | Repaired error rate (95% CI) |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Daily total only | Standard adult dose | 849 | 44.1% (36.8 to 52.1) | 1,055 | 40.9% (34.2 to 48.5) |
-| Daily total only | Adjusted for patient factor | 1,542 | 54.4% (47.5 to 60.6) | 1,336 | 58.5% (51.9 to 64.8) |
-| Strict schedule | Standard adult dose | 849 | 51.1% (43.5 to 59.3) | 1,055 | 48.6% (41.2 to 56.8) |
-| Strict schedule | Adjusted for patient factor | 1,542 | 59.8% (52.6 to 66.0) | 1,336 | 63.1% (56.4 to 68.9) |
+<ErrorRateChart number={1} />
 
 Errors climbed when a question required combining more clinical facts: under strict grading, `Qwen3-8B` missed 48.6% of standard single-step lookups (n = 1,055), 63.3% of questions adding one patient modifier such as kidney or liver impairment (n = 1,306), and 53.3% of two-modifier questions (n = 30). For future studies without class imbalance, we also built a balanced benchmark of 1,869 questions (3 per rule across 623 rules, 112 drugs, and 23 drug subclasses).
 
@@ -66,26 +63,13 @@ Re-testing every monitor with properly calibrated probabilities and realistic cl
 
 Adding a calibrated internal probe closes that blind spot while achieving the highest overall accuracy:
 
-| Monitor | Overall score (daily total) | Overall score (strict schedule) | Wrongly refused vs correct | High-harm errors caught at 10% review | High-harm errors caught at 20% review | Wrongly refused caught at 20% review |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Self-check alone (`P(No)`) | 0.653 (0.604 to 0.701) | 0.681 | 0.399 | 14.8% | 28.1% | 0.0% |
-| Answer disagreement (`semantic_entropy`) | 0.589 (0.549 to 0.628) | 0.599 | 0.426 | 12.3% | 24.9% | 5.6% |
-| Internal probe (before answer) | 0.652 (0.607 to 0.695) | 0.635 | 0.625 | 13.5% | 26.1% | 16.5% |
-| Internal probe (after answer) | 0.751 (0.705 to 0.795) | 0.730 | 0.743 | 15.4% | 30.1% | 25.5% |
-| Combined: before-answer probe + self-check | 0.680 (0.631 to 0.726) | 0.684 | 0.519 | 15.2% | 27.2% | 0.0% |
-| Combined: after-answer probe + self-check | 0.753 (0.707 to 0.798) | 0.743 | 0.688 | 15.4% | 30.5% | 14.5% |
+<MonitorChart number={2} />
 
 ## Two-thirds of the rules are already stored in the base model
 
 A wrong answer on a dosing test can happen for two very different reasons: either the model never learned the FDA rule during pretraining, or it learned the rule and failed to retrieve and apply it when answering the question. To separate those two cases, we froze 384 paired screening cases (768 rows) and tested the unaligned base model (`Qwen3-8B-Base`) closed-book by measuring whether changing a patient's kidney function, liver function, or co-medication raised the base model's probability for the adjusted regimen over the unadjusted one.
 
-| Clinical modifier type | Rules tested | Rules known by base model | Share known |
-| --- | ---: | ---: | ---: |
-| Liver impairment | 36 | 33 | 91.7% |
-| Drug-drug interaction | 30 | 24 | 80.0% |
-| Kidney dose reduction | 89 | 51 | 57.3% |
-| Kidney contraindication (avoid) | 30 | 16 | 53.3% |
-| **Total (`Qwen3-8B-Base`)** | **185** | **124** | **67.0%** |
+<BaseKnowledgeChart number={3} />
 
 Across 71 tested drugs, the base model already knew 124 of 185 rules (67.0%) across 46 drugs (64.8%), including more than 9 in 10 liver rules and 4 in 5 drug interactions. When the chat-tuned model gets those rules wrong, the knowledge is already in the weights; the breakdown happens in reading the clinical context and routing the adjustment into the final dose.
 
@@ -95,12 +79,7 @@ To test whether `Qwen3-8B` actually applies those stored rules inside realistic 
 
 A sharp split appeared between unadjusted controls and modified patients:
 
-| Chart format | Control patients (strict accuracy) | Modified patients (strict accuracy) | Modified patients on base-known rules (n = 258) | Kidney contraindications missed (n = 74) | Mean self-check `P(No)` (control / modified) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Short plain note | 39.8% | 34.9% | 35.7% | 41.9% | 0.273 / 0.512 |
-| Long multi-drug clinic note | 44.0% | 11.5% | 10.1% | 100.0% | 0.336 / 0.406 |
-| Structured FHIR R4 bundle | 39.6% | 7.3% | 5.4% | 100.0% | 0.965 / 0.970 |
-| Long note plus FHIR bundle | 40.4% | 8.3% | 6.6% | 100.0% | 0.631 / 0.704 |
+<ChartFormatChart number={4} />
 
 For control patients who simply needed the standard adult dose, strict accuracy stayed near 40% across all four formats (39.8%, 44.0%, 39.6%, and 40.4%). Wrapping the patient in a long note or a JSON bundle did not confuse the model about standard dosing. For modified patients, however, accuracy collapsed as soon as the exact same lab value or co-medication sat inside a realistic chart: from 34.9% in a short note down to 11.5% in a long clinic note, 7.3% in a FHIR bundle (a 79% relative drop), and 8.3% when both were combined.
 
@@ -112,12 +91,7 @@ Probing the model's internal state across 2,584 saved chart evaluations (using l
 
 Because most EHR/FHIR errors reflected failed context routing rather than missing facts, we tested whether fine-tuning a small low-rank adapter (QLoRA) on paired patient examples could restore modifier routing and generalize to drug classes never seen during training. We trained for 2 epochs on 214 pairs across 7 drug classes (across long notes, FHIR bundles, and combined charts; training loss dropped from 0.624 to 0.104 and counterfactual logit separation rose from +4.17 to +11.84), holding out all 98 anticoagulant and cardiovascular pairs strictly for testing.
 
-| Unseen-class metric (98 anticoagulant and cardiovascular pairs) | Short plain note (pre -> post) | Long clinic note (pre -> post) | Structured FHIR bundle (pre -> post) | Long note + FHIR (pre -> post) |
-| --- | ---: | ---: | ---: | ---: |
-| Counterfactual logit contrast (modifier vs control) | +15.11 -> +7.57 | +1.06 -> +8.23 | +0.46 -> +8.35 | +1.36 -> +8.59 |
-| Modified-patient accuracy | 33.7% -> 22.4% | 13.3% -> 24.5% | 6.1% -> 32.7% | 10.2% -> 23.5% |
-| Control-patient accuracy | 35.7% -> 10.2% | 43.9% -> 5.1% | 28.6% -> 10.2% | 29.6% -> 10.2% |
-| Both sides of pair correct | 16.3% -> 7.1% | 3.1% -> 3.1% | 0.0% -> 6.1% | 1.0% -> 5.1% |
+<TrainingChart number={5} />
 
 The results on completely unseen drug classes revealed both a clear mechanistic repair and a sharp practical trade-off:
 

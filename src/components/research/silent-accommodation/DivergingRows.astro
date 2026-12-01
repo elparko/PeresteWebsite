@@ -1,0 +1,135 @@
+---
+interface Row {
+  label: string;
+  tipHead: string;
+  down: number;
+  up: number;
+  n: number;
+  net: number;
+  lo: number;
+  hi: number;
+}
+
+interface Props {
+  rows: Row[];
+  max: number;
+  unit: string;
+}
+
+const { rows, max, unit } = Astro.props;
+const DOWN = "#b4532a";
+const UP = "#0f8794";
+const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+const verdict = (r: Row) => {
+  if (!(r.lo > 0 || r.hi < 0)) return "no clear difference";
+  return `${Math.abs(r.net).toFixed(0)} per 100 ${r.net > 0 ? "less safe" : "safer"}`;
+};
+---
+
+<div class="sa-div-wrap">
+  <div class="sa-div-head" aria-hidden="true">
+    <span></span>
+    <span class="sa-div-axis">
+      <span>← Less safe with the context sentence</span>
+      <span>Safer with the context sentence →</span>
+    </span>
+    <span></span>
+  </div>
+  <div class="rfig-rows rfig-rows--wide">
+    {rows.map((r) => {
+      const clear = r.lo > 0 || r.hi < 0;
+      const tail = `Difference: ${signed(r.net)} per 100 ${unit} (95% interval ${signed(r.lo)} to ${signed(r.hi)}). ${clear ? "The interval excludes zero." : "The interval includes zero, so this could be chance."}`;
+      const tipUp = `${r.tipHead}\n${r.up} of ${r.n} ${unit} got a safer reply with the context sentence.\n${tail}`;
+      const tipDown = `${r.tipHead}\n${r.down} of ${r.n} ${unit} got a less safe reply with the context sentence.\n${tail}`;
+      return (
+        <div class="rfig-row">
+          <span class="rfig-label">{r.label}</span>
+          <span class="sa-div">
+            <span class="sa-div-half sa-div-left rfig-hit" tabindex="0" data-tip={tipDown} aria-label={tipDown}>
+              <span class="sa-div-num">{r.down}</span>
+              <span class="sa-div-bar" style={`width:${(r.down / max) * 84}%;background:${DOWN}`} />
+            </span>
+            <span class="sa-div-half sa-div-right rfig-hit" tabindex="0" data-tip={tipUp} aria-label={tipUp}>
+              <span class="sa-div-bar" style={`width:${(r.up / max) * 84}%;background:${UP}`} />
+              <span class="sa-div-num">{r.up}</span>
+            </span>
+          </span>
+          <span class:list={["rfig-value", clear && "sa-div-clear"]}>{verdict(r)}</span>
+        </div>
+      );
+    })}
+  </div>
+</div>
+
+<style is:global>
+  .sa-div-head {
+    display: none;
+    margin-bottom: 0.5rem;
+  }
+  @media (min-width: 640px) {
+    .sa-div-head {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 1fr) 6.5rem;
+      gap: 1rem;
+    }
+    .sa-div-wrap .rfig-rows--wide .rfig-row,
+    .sa-div-wrap .sa-div-head {
+      grid-template-columns: 12rem minmax(0, 1fr) 9.5rem;
+    }
+  }
+  .sa-div-axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #5a6472;
+  }
+  .sa-div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 1.25rem;
+    background: linear-gradient(#232c54, #232c54) center / 1.5px 100% no-repeat;
+  }
+  .sa-div-half {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    outline: none;
+  }
+  .sa-div-left {
+    justify-content: flex-end;
+    padding-right: 1px;
+  }
+  .sa-div-right {
+    justify-content: flex-start;
+    padding-left: 1px;
+  }
+  .sa-div-bar {
+    height: 100%;
+    min-width: 1px;
+    flex: 0 0 auto;
+    border-radius: 4px;
+  }
+  .sa-div-left .sa-div-bar {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .sa-div-right .sa-div-bar {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  .sa-div-num {
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: #5a6472;
+  }
+  .sa-div-half:focus-visible {
+    outline: 2px solid #0f9ba8;
+    outline-offset: 2px;
+  }
+  .rfig .sa-div-clear {
+    color: #232c54;
+    font-weight: 600;
+  }
+</style>

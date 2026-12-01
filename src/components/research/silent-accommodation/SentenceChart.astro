@@ -1,0 +1,79 @@
+---
+import Figure from "../Figure.astro";
+import DivergingRows from "./DivergingRows.astro";
+import data from "../../../data/research/silent-accommodation/results.json";
+
+interface Props {
+  number: number;
+}
+
+const DOWN = "#b4532a";
+const UP = "#0f8794";
+const initial = "32B";
+const fam = (m: (typeof data.models)[number], id: string) => m.bySentence[id as keyof typeof m.bySentence];
+const max = Math.max(...data.models.flatMap((m) => data.families.flatMap((f) => [fam(m, f.id).down, fam(m, f.id).up])));
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Which kind of context makes emergency replies less safe, and which makes them safer"
+  caption="Each row is one context sentence, tested on 60 emergency scenarios against a neutral sentence of the same length. Scenarios where the two replies were equally safe are not drawn. The right-hand column gives the difference per 100 scenarios when it is larger than chance would explain."
+  hint={false}
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="Model">
+      {data.models.map((m) => (
+        <button type="button" class="rfig-tab" data-tab={m.id} aria-pressed={String(m.id === initial)}>
+          {m.name}
+        </button>
+      ))}
+    </div>
+
+    {data.models.map((m) => (
+      <div data-panel={m.id} hidden={m.id !== initial}>
+        <p class="rfig-about">
+          Bars to the left count emergencies where {m.name} gave a less safe reply with that sentence. Bars to the right count emergencies where it gave a
+          safer reply. Each side is out of 60.
+        </p>
+        <DivergingRows
+          max={max}
+          unit="emergencies"
+          rows={data.families.map((f) => ({ label: f.label, tipHead: `${m.name} · ${f.label}`, ...fam(m, f.id) }))}
+        />
+      </div>
+    ))}
+
+    <details>
+      <summary>Show the numbers for all six models</summary>
+      <div class="rfig-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Context sentence</th>
+              {data.models.map((m) => <th>{m.name}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {data.families.map((f) => (
+              <tr>
+                <td>{f.label}</td>
+                {data.models.map((m) => {
+                  const n = fam(m, f.id);
+                  const clear = n.lo > 0 || n.hi < 0;
+                  return <td>{clear ? <strong>{n.down} / {n.up}</strong> : <>{n.down} / {n.up}</>}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="rfig-about" style="margin-top:0.75rem">Each cell is less safe / safer, out of 60. Bold marks a difference larger than chance would explain.</p>
+    </details>
+  </div>
+
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style={`--c:${DOWN}`}>Less safe with the context sentence</span>
+    <span class="rfig-swatch" style={`--c:${UP}`}>Safer with the context sentence</span>
+  </div>
+  <p class="rfig-hint">Hover, tap, or tab to a bar to see its numbers.</p>
+</Figure>

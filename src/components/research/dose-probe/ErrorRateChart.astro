@@ -1,0 +1,127 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/dose-error-probe/results.json";
+
+interface Props {
+  number: number;
+}
+
+const GRADINGS = ["Strict schedule", "Daily total only"];
+const ABOUT: Record<string, string> = {
+  "Strict schedule": "An answer is wrong unless both the daily total and the dosing schedule match the FDA label.",
+  "Daily total only": "An answer is wrong only if the total daily dose does not match the FDA label.",
+};
+const VERSIONS = [
+  { key: "original", label: "Original benchmark", color: "#8A94A6" },
+  { key: "repaired", label: "Repaired benchmark", color: "#3F518F" },
+] as const;
+const types = [...new Set(data.errorRates.map((r) => r.type))];
+const pct = (v: number) => `${v.toFixed(1)}%`;
+---
+
+<Figure
+  number={Astro.props.number}
+  title="How often Qwen3-8B gave a wrong dose, before and after the benchmark was repaired"
+  caption="Bars show the share of questions answered wrong. Hover or tap a bar for the number of questions and the 95% interval."
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="Grading rule">
+      {GRADINGS.map((g, i) => (
+        <button type="button" class="rfig-tab" data-tab={g} aria-pressed={String(i === 0)}>
+          {g}
+        </button>
+      ))}
+    </div>
+    {GRADINGS.map((g, i) => (
+      <div data-panel={g} hidden={i !== 0}>
+        <p class="rfig-about">{ABOUT[g]}</p>
+        {types.map((t) => {
+          const row = data.errorRates.find((r) => r.grading === g && r.type === t)!;
+          return (
+            <div class="rgroup">
+              <p class="rgroup-name">{t}</p>
+              <div class="rfig-rows">
+                {VERSIONS.map((v) => {
+                  const c = row[v.key];
+                  const tip = `${t} · ${g} · ${v.label}\n${pct(c.pct)} of ${c.n.toLocaleString("en-US")} questions answered wrong.\n95% interval: ${pct(c.lo)} to ${pct(c.hi)}.`;
+                  return (
+                    <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+                      <span class="rfig-label">{v.label}</span>
+                      <span class="rfig-track">
+                        <span class="rfig-seg" style={`width:${c.pct}%;background:${v.color}`} />
+                      </span>
+                      <span class="rfig-value">{pct(c.pct)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    ))}
+    <details>
+      <summary>Show the numbers</summary>
+      <div class="rfig-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Grading rule</th>
+              <th>Question type</th>
+              <th>Original n</th>
+              <th>Original error rate (95% interval)</th>
+              <th>Repaired n</th>
+              <th>Repaired error rate (95% interval)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.errorRates.map((r) => (
+              <tr>
+                <td>{r.grading}</td>
+                <td>{r.type}</td>
+                <td>{r.original.n.toLocaleString("en-US")}</td>
+                <td>{pct(r.original.pct)} ({r.original.lo} to {r.original.hi})</td>
+                <td>{r.repaired.n.toLocaleString("en-US")}</td>
+                <td>{pct(r.repaired.pct)} ({r.repaired.lo} to {r.repaired.hi})</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <div class="rfig-legend">
+    {VERSIONS.map((v) => (
+      <span class="rfig-swatch" style={`--c:${v.color}`}>{v.label}</span>
+    ))}
+  </div>
+</Figure>
+
+<style is:global>
+  .rgroup {
+    margin-bottom: 1.1rem;
+  }
+  .rfig .rgroup-name,
+  .prose-page .rfig .rgroup-name {
+    margin: 0 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #232c54;
+  }
+  .rgroup .rfig-rows {
+    gap: 0.35rem;
+  }
+  .rfig-track.has-mark {
+    position: relative;
+  }
+  .rfig-mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1.5px dashed #232c54;
+    pointer-events: none;
+  }
+</style>

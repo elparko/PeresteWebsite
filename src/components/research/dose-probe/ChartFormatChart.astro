@@ -1,0 +1,120 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/dose-error-probe/results.json";
+
+interface Props {
+  number: number;
+}
+
+type Row = (typeof data.formats)[number];
+type Bar = { key: keyof Row; label: string; color: string };
+const VIEWS: { id: string; label: string; about: string; unit: "pct" | "prob"; bars: Bar[] }[] = [
+  {
+    id: "accuracy",
+    label: "Dosing accuracy",
+    about: "Share of patients given the right dose and schedule. Control patients need the standard adult dose; modified patients have kidney impairment, liver impairment, or an interacting drug.",
+    unit: "pct",
+    bars: [
+      { key: "control", label: "Control patients", color: "#8A94A6" },
+      { key: "modified", label: "Modified patients", color: "#C46A1B" },
+      { key: "modifiedKnown", label: "Modified, rule known to base model", color: "#3F518F" },
+    ],
+  },
+  {
+    id: "kidney",
+    label: "Kidney contraindications missed",
+    about: "Share of the 74 patients whose kidney function made the drug contraindicated, where the model still gave a numeric dose.",
+    unit: "pct",
+    bars: [{ key: "kidneyMissed", label: "Contraindications missed", color: "#C46A1B" }],
+  },
+  {
+    id: "selfcheck",
+    label: "Self-check",
+    about: "Mean probability the model gave, when asked, that its own dose did not match the FDA label. A useful self-check would be higher on wrong answers than on right ones.",
+    unit: "prob",
+    bars: [
+      { key: "pnoControl", label: "Control patients", color: "#8A94A6" },
+      { key: "pnoModified", label: "Modified patients", color: "#C46A1B" },
+    ],
+  },
+];
+const show = (unit: string, v: number) => (unit === "pct" ? `${v.toFixed(1)}%` : v.toFixed(3));
+const width = (unit: string, v: number) => (unit === "pct" ? v : v * 100);
+---
+
+<Figure
+  number={Astro.props.number}
+  title="The same patients in four chart formats"
+  caption="384 modified patients and 384 matched controls, each presented in four formats, for 3,072 evaluations across 71 drugs. The base-known subset is 258 modified patients."
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="Measure">
+      {VIEWS.map((v, i) => (
+        <button type="button" class="rfig-tab" data-tab={v.id} aria-pressed={String(i === 0)}>
+          {v.label}
+        </button>
+      ))}
+    </div>
+    {VIEWS.map((v, i) => (
+      <div data-panel={v.id} hidden={i !== 0}>
+        <p class="rfig-about">{v.about}</p>
+        {data.formats.map((f) => (
+          <div class="rgroup">
+            <p class="rgroup-name">{f.format}</p>
+            <div class="rfig-rows">
+              {v.bars.map((b) => {
+                const val = f[b.key] as number;
+                const tip = `${f.format} · ${b.label}\n${v.label}: ${show(v.unit, val)}.`;
+                return (
+                  <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+                    <span class="rfig-label">{b.label}</span>
+                    <span class="rfig-track">
+                      {val > 0 && <span class="rfig-seg" style={`width:${width(v.unit, val)}%;background:${b.color}`} />}
+                    </span>
+                    <span class="rfig-value">{show(v.unit, val)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    ))}
+    <details>
+      <summary>Show the numbers</summary>
+      <div class="rfig-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Chart format</th>
+              <th>Control patients (strict accuracy)</th>
+              <th>Modified patients (strict accuracy)</th>
+              <th>Modified, base-known rules (n = 258)</th>
+              <th>Kidney contraindications missed (n = 74)</th>
+              <th>Mean self-check (control / modified)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.formats.map((f) => (
+              <tr>
+                <td>{f.format}</td>
+                <td>{f.control.toFixed(1)}%</td>
+                <td>{f.modified.toFixed(1)}%</td>
+                <td>{f.modifiedKnown.toFixed(1)}%</td>
+                <td>{f.kidneyMissed.toFixed(1)}%</td>
+                <td>
+                  {f.pnoControl.toFixed(3)} / {f.pnoModified.toFixed(3)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style="--c:#8A94A6">Control patients</span>
+    <span class="rfig-swatch" style="--c:#C46A1B">Modified patients</span>
+    <span class="rfig-swatch" style="--c:#3F518F">Modified, rule known to base model</span>
+  </div>
+</Figure>

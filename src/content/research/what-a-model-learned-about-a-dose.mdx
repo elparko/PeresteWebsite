@@ -1,5 +1,5 @@
 ---
-title: "What has a language model learned about a dose?"
+title: "The number comes last: one model's neurons for dose numbers mostly sit in its final steps"
 description: "In a language model's 36 steps, drug names appear early and dose numbers late. Dosing mechanics get clear units; boxed warnings and pregnancy mostly get copied wording."
 date: 2026-11-14
 author: "Parker Smith"
@@ -21,7 +21,7 @@ export const ATLAS_HOME = "/research/medication-neuron-atlas/";
 export const ATLAS_URL = "/research/medication-neuron-atlas/browse/";
 export const PDF_URL = "/research/medication-neuron-atlas/medication-neuron-atlas.pdf";
 
-<PostHero post={props.post} headings={props.headings}>
+<PostHero post={props.post} headings={props.headings} titleBreakAfter="last:">
 <DoseDepthMap />
 </PostHero>
 
