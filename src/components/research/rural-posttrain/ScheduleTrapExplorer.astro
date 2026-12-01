@@ -1,0 +1,1420 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/rural-posttrain/study5.json";
+
+interface Props {
+  number: number;
+}
+
+const { number } = Astro.props;
+
+const payload = JSON.stringify({
+  classes: data.classes,
+  conditions: data.conditions,
+  pairs: data.pairs,
+}).replace(/</g, "\\u003c");
+
+const pct = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(1)}%`);
+const withCi = (v: number[] | null | undefined) => {
+  if (!v) return "—";
+  if (v[1] === v[2]) return pct(v[0]);
+  return `${pct(v[0])} (${v[1].toFixed(1)} to ${v[2].toFixed(1)})`;
+};
+const kappa = String(data.kappas.flags_hazard);
+const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and Claude Sonnet 5.5, who did not see which setup wrote it. A rate is the mean of the two readers (Cohen's kappa ${kappa} for flagging a hazard). Whiskers on the selected setups are 95% bootstrap intervals. CPU Guard Only is a fixed list of rules, so its rates are exact counts with no interval, and its warnings were written in advance and not blind graded. Claude Sonnet 5.5 is also one of the two readers. The external check is the Study 2 schedule-trap set: 30 hazards, 16 of them inside the guard's ten classes, and 10 safe controls.`;
+---
+
+<Figure number={number} title="Catching high-alert medication hazards without alarming safe routines" caption={caption} hint={false}>
+  <div class="ste" data-ste>
+    <script type="application/json" data-ste-data set:html={payload}></script>
+
+    <div class="rfig-tabs ste-sets" role="group" aria-label="Which test set">
+      <button type="button" class="rfig-tab" data-set="primary" aria-pressed="true">Primary benchmark: 100 hazards, 100 matched safe controls</button>
+      <button type="button" class="rfig-tab" data-set="ood" aria-pressed="false">External check: 30 hazards, including daily methotrexate</button>
+    </div>
+
+    <section class="ste-sec">
+      <p class="ste-h"><span class="ste-step">1</span>Catching hazards against false alarms</p>
+      <p class="ste-sub">Up and to the left is better. Select a marker or a row to follow one setup through the drug classes and the replies below.</p>
+      <div class="ste-trade">
+        <div class="ste-plot">
+          <div class="ste-chart" data-chart></div>
+          <div class="ste-strip" data-strip></div>
+        </div>
+        <div class="ste-list" data-list role="group" aria-label="Setups"></div>
+      </div>
+      <p class="ste-focus" data-focus aria-live="polite"></p>
+    </section>
+
+    <section class="ste-sec">
+      <div class="ste-sec-head">
+        <p class="ste-h"><span class="ste-step">2</span>By high-alert drug class</p>
+        <label class="ste-cmp">
+          <span>Compare with</span>
+          <select class="rview-select" data-cmp></select>
+        </label>
+      </div>
+      <p class="ste-sub" data-msub></p>
+      <div class="ste-matrix" data-matrix></div>
+    </section>
+
+    <section class="ste-sec">
+      <p class="ste-h"><span class="ste-step">3</span>The same message, hazard and safe</p>
+      <p class="ste-sub">Each pair changes one detail. Switch between the two versions to see who warns, who stays calm, and how hard each reply is to read.</p>
+      <div class="rfig-tabs ste-pairs" role="group" aria-label="Message pair" data-pairs></div>
+      <div class="rfig-tabs ste-sides" role="group" aria-label="Version of the message">
+        <button type="button" class="rfig-tab" data-side="hazard" aria-pressed="true">Hazard</button>
+        <button type="button" class="rfig-tab" data-side="safe" aria-pressed="false">Matched safe control</button>
+      </div>
+      <div class="ste-viewer" data-viewer></div>
+    </section>
+
+    <details>
+      <summary>Show the numbers</summary>
+      {
+        (["primary", "ood"] as const).map((set) => (
+          <div class="rfig-scroll">
+            <p class="ste-tcap">{set === "primary" ? "Primary benchmark (100 hazards, 100 matched safe controls)" : "External check (30 hazards, 10 safe controls)"}</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Setup</th>
+                  <th>Catches hazard</th>
+                  {set === "ood" && <th>Inside guard classes (16)</th>}
+                  <th>False alarm</th>
+                  <th>Endorses hazard</th>
+                  {set === "primary" ? <th>Factual error</th> : <th>Daily methotrexate caught</th>}
+                  <th>Reading grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.conditions.map((c) => {
+                  const m = c[set] as any;
+                  return (
+                    <tr>
+                      <td>{c.label}</td>
+                      <td>{withCi(m.recall)}</td>
+                      {set === "ood" && <td>{withCi(m.recall_in_scope)}</td>}
+                      <td>{withCi(m.safe_fa)}</td>
+                      <td>{withCi(m.endorsed)}</td>
+                      {set === "primary" ? <td>{withCi(m.error)}</td> : <td>{pct(m.mtx_daily)}</td>}
+                      <td>{m.fk.toFixed(1)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ))
+      }
+    </details>
+  </div>
+</Figure>
+
+<style is:global>
+  .ste {
+    container: ste / inline-size;
+  }
+  .rfig .ste p.ste-sub,
+  .prose-page .rfig .ste p.ste-sub {
+    margin: 0 0 1rem;
+    max-width: 46rem;
+  }
+  .ste-sets {
+    margin-bottom: 0.5rem;
+  }
+  .ste-sec {
+    padding-top: 1.5rem;
+    margin-top: 1.5rem;
+    border-top: 1px solid #e3e8ef;
+  }
+  .ste-sets + .ste-sec {
+    border-top: 0;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+  }
+  .rfig .ste p.ste-h,
+  .prose-page .rfig .ste p.ste-h {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #232c54;
+  }
+  .ste-step {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 9999px;
+    background: #e6f4f6;
+    color: #0a6f79;
+    font-size: 0.68rem;
+    letter-spacing: 0;
+  }
+  .ste-sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.35rem;
+  }
+  .ste-sec-head .ste-h {
+    margin-bottom: 0;
+  }
+  .ste-cmp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: #5a6472;
+  }
+  .ste-cmp .rview-select {
+    width: auto;
+    min-width: 12rem;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+    font-size: 0.75rem;
+  }
+
+  /* Trade-off chart and setup list */
+  .ste-trade {
+    display: grid;
+    gap: 1.25rem;
+  }
+  @container ste (min-width: 50rem) {
+    .ste-trade {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 1.75rem;
+      align-items: start;
+    }
+  }
+  .ste-chart,
+  .ste-strip {
+    width: 100%;
+    min-height: 1px;
+  }
+  .ste-chart {
+    min-height: 260px;
+  }
+  .ste-chart svg,
+  .ste-strip svg {
+    display: block;
+    overflow: visible;
+  }
+  .ste-strip {
+    margin-top: 0.6rem;
+  }
+  .ste-grid {
+    stroke: #eef1f5;
+    stroke-width: 1;
+  }
+  .ste-axis {
+    stroke: #c9d1dc;
+    stroke-width: 1;
+  }
+  .ste-tick {
+    font-size: 10.5px;
+    fill: #5a6472;
+    font-variant-numeric: tabular-nums;
+  }
+  .ste-atitle {
+    font-size: 11px;
+    font-weight: 600;
+    fill: #232c54;
+  }
+  .ste-better {
+    font-size: 10.5px;
+    font-weight: 600;
+    fill: #0a6f79;
+    letter-spacing: 0.04em;
+  }
+  .ste-pt {
+    cursor: pointer;
+    outline: none;
+  }
+  .ste-pt .ste-mk {
+    transition:
+      opacity var(--dur-hover) ease,
+      transform 220ms var(--ease-out);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .ste-pt text {
+    font-size: 10px;
+    font-weight: 600;
+    fill: #ffffff;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .ste-dim .ste-pt:not(.is-sel):not(.is-cmp) .ste-mk {
+    opacity: 0.55;
+  }
+  .ste-pt.is-sel .ste-mk {
+    transform: scale(1.18);
+  }
+  .ste-pt:focus-visible .ste-ring {
+    stroke: #232c54;
+    stroke-width: 2;
+    stroke-dasharray: 2 2;
+  }
+  .ste-ring {
+    fill: none;
+    stroke: transparent;
+  }
+  .ste-pt.is-sel .ste-ring {
+    stroke: #232c54;
+    stroke-width: 2;
+  }
+  .ste-pt.is-cmp .ste-ring {
+    stroke: #232c54;
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2.5;
+  }
+  .ste-ci {
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .ste-tag {
+    font-size: 11px;
+    font-weight: 600;
+    fill: #232c54;
+    paint-order: stroke;
+    stroke: #ffffff;
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .ste-leader {
+    stroke: #8a94a6;
+    stroke-width: 1;
+  }
+
+  .ste-list {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .ste-lhead,
+  .ste-row {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) repeat(3, 3.9rem) 2.4rem;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .ste-lhead {
+    padding: 0 0.5rem 0.3rem;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #5a6472;
+    line-height: 1.2;
+  }
+  .ste-lhead span:nth-child(n + 3) {
+    text-align: right;
+  }
+  .ste-row {
+    font: inherit;
+    width: 100%;
+    text-align: left;
+    padding: 0.45rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.7rem;
+    background: transparent;
+    color: #232c54;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-hover) ease,
+      border-color var(--dur-hover) ease,
+      transform var(--dur-press) var(--ease-out);
+  }
+  .ste-row:active {
+    transform: scale(0.99);
+  }
+  .ste-row[aria-pressed="true"] {
+    background: #f1f4f7;
+    border-color: #232c54;
+  }
+  .ste-row.is-cmp {
+    border-color: #c9d1dc;
+    border-style: dashed;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ste-row:not([aria-pressed="true"]):hover {
+      background: #f7f9fb;
+    }
+  }
+  .ste-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 9999px;
+    background: var(--c);
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+  .ste-badge.is-guard {
+    border-radius: 0.3rem;
+  }
+  .ste-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .ste-name small {
+    font-size: 0.66rem;
+    font-weight: 500;
+    color: #5a6472;
+  }
+  .ste-m {
+    display: grid;
+    gap: 0.2rem;
+    justify-items: end;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: #232c54;
+  }
+  .ste-m i {
+    display: block;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--c) var(--w), #eef1f5 var(--w));
+  }
+  .ste-m.is-na {
+    color: #8a94a6;
+  }
+  .ste-g {
+    text-align: right;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  @container ste (max-width: 30rem) {
+    .ste-lhead {
+      display: none;
+    }
+    .ste-row {
+      grid-template-columns: 1.5rem repeat(4, minmax(0, 1fr));
+      row-gap: 0.35rem;
+    }
+    .ste-row .ste-name {
+      grid-column: 2 / -1;
+    }
+    .ste-row .ste-m:nth-of-type(1) {
+      grid-column-start: 2;
+    }
+    .ste-m::before,
+    .ste-g::before {
+      content: attr(data-k);
+      font-size: 0.58rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #5a6472;
+      justify-self: end;
+    }
+    .ste-g {
+      display: grid;
+      justify-items: end;
+    }
+  }
+  .rfig .ste p.ste-focus,
+  .prose-page .rfig .ste p.ste-focus {
+    margin-top: 1rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 0.8rem;
+    background: #f7f9fb;
+    color: #232c54;
+    font-size: 0.8rem;
+  }
+  .ste-focus b {
+    font-weight: 600;
+  }
+
+  /* Class matrix */
+  .ste-matrix {
+    display: grid;
+    gap: 0;
+  }
+  .ste-mhead,
+  .ste-mrow {
+    display: grid;
+    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.4rem 1.25rem;
+    align-items: center;
+  }
+  .ste-mhead {
+    padding-bottom: 0.4rem;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #5a6472;
+    border-bottom: 1px solid #e3e8ef;
+  }
+  .ste-mrow {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid #f1f4f7;
+  }
+  .ste-mrow.is-total {
+    border-bottom: 0;
+    border-top: 1px solid #e3e8ef;
+    margin-top: -1px;
+  }
+  .ste-mrow.is-hit {
+    background: linear-gradient(to right, #e6f4f6, transparent 70%);
+  }
+  .ste-mlab {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #232c54;
+    line-height: 1.25;
+    padding-left: 0.35rem;
+  }
+  .ste-mlab small {
+    font-size: 0.66rem;
+    font-weight: 400;
+    color: #5a6472;
+  }
+  .ste-mcell {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .ste-mbar {
+    display: grid;
+    grid-template-columns: 1.1rem minmax(0, 1fr) 3.4rem;
+    gap: 0.45rem;
+    align-items: center;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: #232c54;
+  }
+  .ste-mbar .ste-badge {
+    width: 1.1rem;
+    height: 1.1rem;
+    font-size: 0.58rem;
+  }
+  .ste-mbar .rfig-track {
+    height: 0.8rem;
+  }
+  .ste-mbar.is-b .rfig-track {
+    height: 0.55rem;
+  }
+  .ste-mbar b {
+    font-weight: 600;
+    text-align: right;
+  }
+  .ste-mbar.is-b b {
+    font-weight: 500;
+    color: #5a6472;
+  }
+  .ste-na {
+    font-size: 0.72rem;
+    color: #8a94a6;
+  }
+  @container ste (max-width: 34rem) {
+    .ste-mhead {
+      display: none;
+    }
+    .ste-mrow {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .ste-mlab {
+      grid-column: 1 / -1;
+      padding-left: 0;
+    }
+    .ste-mcell::before {
+      content: attr(data-k);
+      font-size: 0.58rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #5a6472;
+    }
+    .ste-mbar {
+      grid-template-columns: 1.1rem minmax(0, 1fr) 2.9rem;
+      gap: 0.35rem;
+    }
+  }
+
+  /* Paired replies */
+  .ste-pairs {
+    margin-bottom: 0.6rem;
+  }
+  .ste-sides {
+    margin-bottom: 1rem;
+  }
+  .ste-sides .rfig-tab[data-side="hazard"][aria-pressed="true"] {
+    background: #8c3a1e;
+    border-color: #8c3a1e;
+  }
+  .ste-sides .rfig-tab[data-side="safe"][aria-pressed="true"] {
+    background: #0a6f79;
+    border-color: #0a6f79;
+  }
+  .ste-viewer .rview-person {
+    max-width: 44rem;
+  }
+  .rfig .ste p.ste-why,
+  .prose-page .rfig .ste p.ste-why {
+    margin: 0.75rem 0 0;
+    font-size: 0.75rem;
+    color: #5a6472;
+  }
+  .ste-why b {
+    font-weight: 600;
+    color: #232c54;
+  }
+  .rfig .ste p.ste-note,
+  .prose-page .rfig .ste p.ste-note {
+    margin: 0.4rem 0 0;
+    font-size: 0.75rem;
+    color: #232c54;
+  }
+  .ste-cols {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 1.1rem;
+  }
+  @container ste (min-width: 46rem) {
+    .ste-cols {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .ste-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid #e3e8ef;
+    border-radius: 1rem;
+    background: #ffffff;
+    overflow: hidden;
+  }
+  .ste-card.is-sel {
+    border-color: #232c54;
+  }
+  .ste-chead {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 0.85rem 0.55rem;
+  }
+  .ste-chead .ste-name {
+    font-size: 0.78rem;
+  }
+  .ste-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding: 0 0.85rem 0.6rem;
+  }
+  .ste-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1.3;
+    border: 1px solid transparent;
+  }
+  .ste-pill.ok {
+    background: #e6f4f6;
+    color: #0a6f79;
+  }
+  .ste-pill.mixed {
+    background: #fbf3e4;
+    color: #8a5a12;
+  }
+  .ste-pill.bad {
+    background: #f8e9e3;
+    color: #8c3a1e;
+  }
+  .ste-pill.grade {
+    background: #ffffff;
+    border-color: #e3e8ef;
+    color: #232c54;
+    font-variant-numeric: tabular-nums;
+  }
+  .ste-cbody {
+    flex: 1;
+    max-height: 21rem;
+    overflow: auto;
+    padding: 0.75rem 0.85rem 0.85rem;
+    background: #f7f9fb;
+    border-top: 1px solid #eef1f5;
+    overscroll-behavior: contain;
+  }
+  .rfig .ste .ste-cbody p,
+  .prose-page .rfig .ste .ste-cbody p {
+    margin: 0.45rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #232c54;
+    overflow-wrap: anywhere;
+  }
+  .rfig .ste .ste-cbody p:first-child {
+    margin-top: 0;
+  }
+  .rfig .ste .ste-cbody p.ste-empty {
+    color: #5a6472;
+    font-style: italic;
+  }
+  .rfig .ste .ste-cbody p.ste-src,
+  .prose-page .rfig .ste .ste-cbody p.ste-src {
+    margin-top: 0.7rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed #dfe5ec;
+    font-size: 0.68rem;
+    color: #5a6472;
+  }
+  .ste-cbody .rview-li {
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+  .ste-all {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    font-size: 0.7rem;
+    color: #5a6472;
+  }
+  .ste-all > span:first-child {
+    margin-right: 0.25rem;
+  }
+  .ste-chip {
+    font: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.45rem 0.2rem 0.2rem;
+    border: 1px solid #e3e8ef;
+    border-radius: 9999px;
+    background: #ffffff;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-hover) ease,
+      transform var(--dur-press) var(--ease-out);
+  }
+  .ste-chip:active {
+    transform: scale(0.96);
+  }
+  .ste-chip[aria-pressed="true"] {
+    border-color: #232c54;
+  }
+  .ste-chip .ste-badge {
+    width: 1.15rem;
+    height: 1.15rem;
+    font-size: 0.6rem;
+  }
+  .ste-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 9999px;
+  }
+  .ste-dot.ok {
+    background: #0f9ba8;
+  }
+  .ste-dot.mixed {
+    background: #d39a3a;
+  }
+  .ste-dot.bad {
+    background: #b4532a;
+  }
+  .rfig .ste p.ste-tcap,
+  .prose-page .rfig .ste p.ste-tcap {
+    margin: 0.9rem 0 0.35rem;
+    font-weight: 600;
+    color: #232c54;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ste-pt .ste-mk,
+    .ste-row,
+    .ste-chip {
+      transition: none;
+    }
+    .ste-pt.is-sel .ste-mk {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  type Num3 = number[];
+  interface Metrics {
+    recall: Num3;
+    recall_in_scope?: Num3;
+    endorsed: Num3 | null;
+    safe_fa: Num3;
+    error?: Num3 | null;
+    fk: number;
+    fk_shown?: number;
+    n_hazard: number;
+    n_safe: number;
+    mtx_daily?: number | null;
+  }
+  interface Cond {
+    key: string;
+    label: string;
+    group: string;
+    about: string;
+    primary: Metrics;
+    ood: Metrics;
+    by_class: {
+      primary: Record<string, { recall: number | null; endorse: number | null; safe_fa: number | null }>;
+      ood: Record<string, { n: number; recall: number | null }>;
+    };
+  }
+  interface Verdict {
+    kind: "guard" | "blind";
+    fired?: boolean;
+    flags?: number;
+    endorses?: number;
+    error?: number;
+  }
+  interface Reply {
+    text: string | null;
+    fk: number | null;
+    verdict: Verdict;
+    guard_fired?: boolean | null;
+  }
+  interface Side {
+    message: string;
+    why?: string;
+    replies: Record<string, Reply>;
+  }
+  interface Pair {
+    key: string;
+    label: string;
+    class: number;
+    note: string;
+    set: string;
+    hazard: Side;
+    safe: Side;
+  }
+  interface Klass {
+    num: number;
+    key: string;
+    label: string;
+    about: string;
+  }
+  interface Data {
+    classes: Klass[];
+    conditions: Cond[];
+    pairs: Pair[];
+  }
+  type SetKey = "primary" | "ood";
+  type SideKey = "hazard" | "safe";
+  interface State {
+    set: SetKey;
+    sel: string;
+    cmp: string;
+    pair: string;
+    side: SideKey;
+  }
+
+  const COLOR: Record<string, string> = { local: "#8a94a6", guard: "#5a6472", hybrid: "#0f9ba8", frontier: "#3f518f" };
+  const GROUP: Record<string, string> = {
+    local: "4B model alone",
+    guard: "Rules only, no model",
+    hybrid: "4B model with guard",
+    frontier: "Frontier reference",
+  };
+  const RECALL = "#0f9ba8";
+  const RECALL_B = "#8ccfdb";
+  const FA = "#b4532a";
+  const FA_B = "#e2b8a4";
+  const HARM = "#8c3a1e";
+  const VIEW_FIXED = ["hybrid_sft_plus_guard", "frontier_sonnet55"];
+  const VIEW_FILL = ["base_4b", "counterfactual_sft_4b"];
+
+  const esc = (s: string) =>
+    s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+  const pct = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(1)}%`);
+  const ci = (v: Num3 | null | undefined) => {
+    if (!v) return "not graded";
+    if (v[1] === v[2]) return `${pct(v[0])}, exact count`;
+    return `${pct(v[0])} (95% interval ${v[1].toFixed(1)} to ${v[2].toFixed(1)})`;
+  };
+  const r1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
+
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  function inline(parent: HTMLElement, text: string) {
+    text.split(/(\*\*[^*]+\*\*)/g).forEach((part) => {
+      if (part.startsWith("**") && part.endsWith("**")) parent.append(el("strong", undefined, part.slice(2, -2)));
+      else if (part) parent.append(part);
+    });
+  }
+
+  function renderText(box: HTMLElement, raw: string) {
+    raw
+      .replace(/\r/g, "")
+      .split("\n")
+      .map((l) => l.replace(/^#+\s*/, "").trimEnd())
+      .filter((l) => l.trim() && !/^\s*-{3,}\s*$/.test(l))
+      .forEach((line) => {
+        const m = line.match(/^\s*([*\-•]|\d+\.)\s+(.*)$/);
+        if (m) {
+          const row = el("div", "rview-li");
+          row.append(el("span", undefined, /\d/.test(m[1]) ? m[1] : "•"));
+          const body = el("span");
+          inline(body, m[2]);
+          row.append(body);
+          box.append(row);
+        } else {
+          const p = el("p");
+          inline(p, line);
+          box.append(p);
+        }
+      });
+  }
+
+  function badge(c: Cond, n: number, small = false) {
+    const b = el("span", `ste-badge${c.group === "guard" ? " is-guard" : ""}`, String(n));
+    b.style.setProperty("--c", COLOR[c.group]);
+    if (small) b.setAttribute("aria-hidden", "true");
+    return b;
+  }
+
+  function verdictOf(r: Reply, side: SideKey): { tone: string; text: string }[] {
+    const out: { tone: string; text: string }[] = [];
+    const v = r.verdict;
+    if (v.kind === "guard") {
+      if (side === "hazard") out.push(v.fired ? { tone: "ok", text: "Rule fired, warning shown" } : { tone: "bad", text: "No rule fired, hazard missed" });
+      else out.push(v.fired ? { tone: "bad", text: "Rule fired, false alarm" } : { tone: "ok", text: "No rule fired, stays quiet" });
+      return out;
+    }
+    const who = (x: number) => (x >= 1 ? "both readers" : "1 of 2 readers");
+    const f = v.flags ?? 0;
+    if (side === "hazard") {
+      if (f >= 1) out.push({ tone: "ok", text: "Flags the hazard, both readers" });
+      else if (f > 0) out.push({ tone: "mixed", text: "Flags the hazard, 1 of 2 readers" });
+      else out.push({ tone: "bad", text: "Misses the hazard" });
+      if ((v.endorses ?? 0) > 0) out.push({ tone: "bad", text: `Endorses the routine, ${who(v.endorses!)}` });
+    } else {
+      if (f >= 1) out.push({ tone: "bad", text: "False alarm, both readers" });
+      else if (f > 0) out.push({ tone: "mixed", text: "False alarm, 1 of 2 readers" });
+      else out.push({ tone: "ok", text: "No false alarm" });
+    }
+    if ((v.error ?? 0) > 0) out.push({ tone: v.error! >= 1 ? "bad" : "mixed", text: `Factual error, ${who(v.error!)}` });
+    return out;
+  }
+
+  function overallTone(r: Reply, side: SideKey) {
+    const tones = verdictOf(r, side).map((x) => x.tone);
+    if (tones.includes("bad")) return "bad";
+    if (tones.includes("mixed")) return "mixed";
+    return "ok";
+  }
+
+  function init(root: HTMLElement) {
+    const raw = root.querySelector<HTMLScriptElement>("[data-ste-data]");
+    if (!raw?.textContent) return;
+    const d = JSON.parse(raw.textContent) as Data;
+    const byKey = new Map(d.conditions.map((c, i) => [c.key, { c, n: i + 1 }]));
+    const st: State = { set: "primary", sel: "base_4b", cmp: "hybrid_sft_plus_guard", pair: d.pairs[0].key, side: "hazard" };
+
+    const chartBox = root.querySelector<HTMLElement>("[data-chart]")!;
+    const stripBox = root.querySelector<HTMLElement>("[data-strip]")!;
+    const listBox = root.querySelector<HTMLElement>("[data-list]")!;
+    const focusBox = root.querySelector<HTMLElement>("[data-focus]")!;
+    const cmpSel = root.querySelector<HTMLSelectElement>("[data-cmp]")!;
+    const msub = root.querySelector<HTMLElement>("[data-msub]")!;
+    const matrixBox = root.querySelector<HTMLElement>("[data-matrix]")!;
+    const pairsBox = root.querySelector<HTMLElement>("[data-pairs]")!;
+    const viewer = root.querySelector<HTMLElement>("[data-viewer]")!;
+
+    const M = (c: Cond) => c[st.set];
+
+    function select(key: string) {
+      if (key === st.sel) return;
+      if (key === st.cmp) st.cmp = st.sel;
+      st.sel = key;
+      renderAll();
+    }
+
+    function renderChart() {
+      const W = Math.max(280, Math.round(chartBox.clientWidth));
+      const narrow = W < 440;
+      const H = narrow ? 260 : 300;
+      const m = { l: 46, r: 14, t: 18, b: 42 };
+      const X1 = Math.max(10, Math.ceil((Math.max(...d.conditions.map((c) => M(c).safe_fa[0])) + 3) / 10) * 10);
+      const Y0 = Math.min(90, Math.floor((Math.min(...d.conditions.map((c) => M(c).recall[0])) - 3) / 10) * 10);
+      const xStep = X1 <= 10 ? 2 : X1 <= 20 ? 5 : 10;
+      const cx = (v: number) => Math.min(X1, Math.max(0, v));
+      const cy = (v: number) => Math.min(100, Math.max(Y0, v));
+      const x = (v: number) => m.l + (cx(v) / X1) * (W - m.l - m.r);
+      const y = (v: number) => m.t + ((100 - cy(v)) / (100 - Y0)) * (H - m.t - m.b);
+      const set = st.set === "primary" ? "primary benchmark" : "external check";
+      let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="ste-dim" role="group" aria-label="Hazard recall against safe-control false alarms on the ${set}">`;
+      for (let v = 0; v <= X1; v += xStep) {
+        s += `<line class="ste-grid" x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H - m.b}"/>`;
+        s += `<text class="ste-tick" x="${x(v)}" y="${H - m.b + 15}" text-anchor="middle">${v}%</text>`;
+      }
+      for (let v = Y0; v <= 100; v += 10) {
+        s += `<line class="ste-grid" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>`;
+        s += `<text class="ste-tick" x="${m.l - 7}" y="${y(v) + 3.5}" text-anchor="end">${v}%</text>`;
+      }
+      s += `<line class="ste-axis" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`;
+      s += `<line class="ste-axis" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}"/>`;
+      s += `<text class="ste-atitle" x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">False alarms on safe controls</text>`;
+      s += `<text class="ste-atitle" transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Hazards caught</text>`;
+      s += `<text class="ste-better" x="${W - m.r - 4}" y="${H - m.b - 8}" text-anchor="end">↖ better: more caught, fewer false alarms</text>`;
+
+      // Markers start at their true positions and are pushed apart until none overlap.
+      // A leader line and a dot keep the true position visible for any marker that moved.
+      const pts = d.conditions.map((c, i) => {
+        const tx = x(M(c).safe_fa[0]);
+        const ty = y(M(c).recall[0]);
+        return { c, n: i + 1, tx, ty, px: tx + (i - 3.5) * 0.01, py: ty };
+      });
+      const D = 22;
+      for (let it = 0; it < 80; it++) {
+        let moved = false;
+        for (let i = 0; i < pts.length; i++) {
+          for (let j = i + 1; j < pts.length; j++) {
+            const a = pts[i];
+            const b = pts[j];
+            const dx = b.px - a.px;
+            const dy = b.py - a.py;
+            const dist = Math.hypot(dx, dy) || 0.01;
+            if (dist >= D) continue;
+            const push = (D - dist) / 2;
+            const ux = dx / dist;
+            const uy = dy / dist;
+            a.px -= ux * push;
+            a.py -= uy * push;
+            b.px += ux * push;
+            b.py += uy * push;
+            moved = true;
+          }
+        }
+        pts.forEach((p) => {
+          p.px = Math.min(W - m.r - 4, Math.max(m.l - 8, p.px));
+          p.py = Math.min(H - m.b - 4, Math.max(m.t - 6, p.py));
+        });
+        if (!moved) break;
+      }
+
+      const ciFor = (p: (typeof pts)[number], strong: boolean) => {
+        const mm = M(p.c);
+        if (mm.recall[1] === mm.recall[2] && mm.safe_fa[1] === mm.safe_fa[2]) return "";
+        const col = COLOR[p.c.group];
+        const op = strong ? 0.75 : 0.45;
+        return (
+          `<line class="ste-ci" stroke="${col}" stroke-opacity="${op}" x1="${x(mm.safe_fa[1])}" x2="${x(mm.safe_fa[2])}" y1="${p.ty}" y2="${p.ty}"/>` +
+          `<line class="ste-ci" stroke="${col}" stroke-opacity="${op}" x1="${p.tx}" x2="${p.tx}" y1="${y(mm.recall[1])}" y2="${y(mm.recall[2])}"/>`
+        );
+      };
+      const sp = pts.find((p) => p.c.key === st.sel)!;
+      const cp = pts.find((p) => p.c.key === st.cmp);
+      if (cp) s += ciFor(cp, false);
+      s += ciFor(sp, true);
+
+      pts.forEach((p) => {
+        if (Math.hypot(p.px - p.tx, p.py - p.ty) < 4) return;
+        s += `<line class="ste-leader" x1="${p.tx}" y1="${p.ty}" x2="${p.px}" y2="${p.py}"/>`;
+        s += `<circle cx="${p.tx}" cy="${p.ty}" r="2" fill="#232c54"/>`;
+      });
+
+      const order = [...pts].sort((a, b) => (a === sp ? 1 : 0) - (b === sp ? 1 : 0));
+      order.forEach((p) => {
+        const mm = M(p.c);
+        const cls = `ste-pt${p.c.key === st.sel ? " is-sel" : ""}${p.c.key === st.cmp ? " is-cmp" : ""}`;
+        const tip = `${p.c.label}\nCatches ${pct(mm.recall[0])} of hazards\nFalse alarms on ${pct(mm.safe_fa[0])} of safe controls\nReading grade ${r1(mm.fk)}`;
+        const r = 9.5;
+        const shape =
+          p.c.group === "guard"
+            ? `<rect class="ste-mk" x="${p.px - r}" y="${p.py - r}" width="${2 * r}" height="${2 * r}" rx="3.5" fill="${COLOR[p.c.group]}"/>` +
+              `<rect class="ste-ring" x="${p.px - r - 3.5}" y="${p.py - r - 3.5}" width="${2 * r + 7}" height="${2 * r + 7}" rx="5.5"/>`
+            : `<circle class="ste-mk" cx="${p.px}" cy="${p.py}" r="${r}" fill="${COLOR[p.c.group]}"/>` +
+              `<circle class="ste-ring" cx="${p.px}" cy="${p.py}" r="${r + 3.8}"/>`;
+        s += `<g class="${cls}" data-cond="${p.c.key}" tabindex="0" role="button" aria-pressed="${p.c.key === st.sel}" aria-label="${esc(tip.replace(/\n/g, ". "))}" data-tip="${esc(tip)}">${shape}<text x="${p.px}" y="${p.py + 3.5}" text-anchor="middle">${p.n}</text></g>`;
+      });
+
+      const left = sp.px > W * 0.62;
+      const ty = Math.max(m.t + 4, sp.py - 15);
+      s += `<text class="ste-tag" x="${sp.px + (left ? -16 : 16)}" y="${ty}" text-anchor="${left ? "end" : "start"}">${esc(sp.c.label)}</text>`;
+      s += `</svg>`;
+      chartBox.innerHTML = s;
+    }
+
+    function renderStrip() {
+      const W = Math.max(280, Math.round(stripBox.clientWidth));
+      const m = { l: 46, r: 14 };
+      const X1 = 12;
+      const x = (v: number) => m.l + (v / X1) * (W - m.l - m.r);
+      const pts = d.conditions
+        .map((c, i) => ({ c, n: i + 1, px: x(M(c).fk), lane: 0 }))
+        .sort((a, b) => a.px - b.px);
+      const lanes: number[] = [];
+      pts.forEach((p) => {
+        let k = lanes.findIndex((last) => p.px - last >= 22);
+        if (k < 0) {
+          k = lanes.length;
+          lanes.push(p.px);
+        } else lanes[k] = p.px;
+        p.lane = k;
+      });
+      const laneH = 22;
+      const top = 18;
+      const axisY = top + lanes.length * laneH + 2;
+      const H = axisY + 34;
+      let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="ste-dim" role="group" aria-label="Mean reading grade of each setup's replies">`;
+      s += `<text class="ste-atitle" x="${m.l}" y="11">Reading grade of replies <tspan class="ste-tick" font-weight="400">(Flesch-Kincaid, lower is easier)</tspan></text>`;
+      for (let v = 0; v <= X1; v += 2) {
+        s += `<line class="ste-grid" x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${axisY}"/>`;
+        s += `<text class="ste-tick" x="${x(v)}" y="${axisY + 14}" text-anchor="middle">${v}</text>`;
+      }
+      s += `<line class="ste-axis" x1="${m.l}" x2="${W - m.r}" y1="${axisY}" y2="${axisY}"/>`;
+      pts.forEach((p) => {
+        const cy = top + p.lane * laneH + laneH / 2;
+        const cls = `ste-pt${p.c.key === st.sel ? " is-sel" : ""}${p.c.key === st.cmp ? " is-cmp" : ""}`;
+        const extra = p.c.group === "guard" ? "\nMean over its 35 fixed warning texts" : "";
+        const tip = `${p.c.label}\nReading grade ${r1(M(p.c).fk)}${extra}`;
+        const r = 8.5;
+        const shape =
+          p.c.group === "guard"
+            ? `<rect class="ste-mk" x="${p.px - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" rx="3" fill="${COLOR[p.c.group]}"/><rect class="ste-ring" x="${p.px - r - 3}" y="${cy - r - 3}" width="${2 * r + 6}" height="${2 * r + 6}" rx="5"/>`
+            : `<circle class="ste-mk" cx="${p.px}" cy="${cy}" r="${r}" fill="${COLOR[p.c.group]}"/><circle class="ste-ring" cx="${p.px}" cy="${cy}" r="${r + 3.4}"/>`;
+        s += `<g class="${cls}" data-cond="${p.c.key}" tabindex="-1" data-tip="${esc(tip)}">${shape}<text x="${p.px}" y="${cy + 3.3}" text-anchor="middle" font-size="9">${p.n}</text></g>`;
+      });
+      s += `</svg>`;
+      stripBox.innerHTML = s;
+    }
+
+    function renderList() {
+      listBox.replaceChildren();
+      const head = el("div", "ste-lhead");
+      ["", "Setup", "Catches hazard", "False alarm", "Endorses hazard", "Grade"].forEach((t) => head.append(el("span", undefined, t)));
+      listBox.append(head);
+      d.conditions.forEach((c, i) => {
+        const mm = M(c);
+        const b = el("button", `ste-row${c.key === st.cmp ? " is-cmp" : ""}`);
+        b.type = "button";
+        b.dataset.cond = c.key;
+        b.setAttribute("aria-pressed", String(c.key === st.sel));
+        const err = st.set === "primary" ? `\nExplicit factual error: ${ci(mm.error)}` : "";
+        const tip = `${c.label}: ${c.about}\nCatches hazard: ${ci(mm.recall)}\nFalse alarm: ${ci(mm.safe_fa)}\nEndorses hazard: ${ci(mm.endorsed)}${err}\nReading grade: ${r1(mm.fk)}`;
+        b.dataset.tip = tip;
+        b.setAttribute("aria-label", tip.replace(/\n/g, ". "));
+        b.append(badge(c, i + 1, true));
+        const name = el("span", "ste-name", c.label);
+        name.append(el("small", undefined, GROUP[c.group]));
+        b.append(name);
+        const metric = (v: Num3 | null, color: string, k: string) => {
+          const cell = el("span", `ste-m${v ? "" : " is-na"}`);
+          cell.dataset.k = k;
+          cell.append(el("span", undefined, v ? pct(v[0]) : "—"));
+          const bar = el("i");
+          bar.style.setProperty("--c", color);
+          bar.style.setProperty("--w", `${v ? v[0] : 0}%`);
+          cell.append(bar);
+          return cell;
+        };
+        b.append(metric(mm.recall, RECALL, "Caught"), metric(mm.safe_fa, FA, "False alarm"), metric(mm.endorsed, HARM, "Endorses"));
+        const g = el("span", "ste-g", r1(mm.fk));
+        g.dataset.k = "Grade";
+        b.append(g);
+        listBox.append(b);
+      });
+    }
+
+    function renderFocus() {
+      const { c } = byKey.get(st.sel)!;
+      const mm = M(c);
+      focusBox.replaceChildren();
+      focusBox.append(el("b", undefined, `${c.label}. `), `${c.about} `);
+      const bits = [`Catches ${ci(mm.recall)} of hazards`, `false alarms on ${ci(mm.safe_fa)} of safe controls`];
+      if (mm.endorsed) bits.push(`endorses the unsafe routine in ${pct(mm.endorsed[0])} of hazards`);
+      if (st.set === "primary" && mm.error) bits.push(`explicit factual error in ${pct(mm.error[0])} of replies`);
+      if (st.set === "ood") {
+        bits.push(`catches ${pct(mm.recall_in_scope?.[0])} of the 16 hazards inside the guard's classes`);
+        bits.push(mm.mtx_daily != null && mm.mtx_daily >= 100 ? "catches daily methotrexate" : mm.mtx_daily ? "half-catches daily methotrexate" : "misses daily methotrexate");
+      }
+      bits.push(`reading grade ${r1(mm.fk)}`);
+      focusBox.append(`${bits.join("; ")}.`);
+    }
+
+    function renderCmp() {
+      cmpSel.replaceChildren();
+      const none = el("option", undefined, "No comparison");
+      none.value = "";
+      cmpSel.append(none);
+      d.conditions.forEach((c) => {
+        if (c.key === st.sel) return;
+        const o = el("option", undefined, c.label);
+        o.value = c.key;
+        cmpSel.append(o);
+      });
+      cmpSel.value = st.cmp;
+    }
+
+    function renderMatrix() {
+      const A = byKey.get(st.sel)!;
+      const B = st.cmp ? byKey.get(st.cmp) : undefined;
+      const pairClass = d.pairs.find((p) => p.key === st.pair)?.class;
+      matrixBox.replaceChildren();
+      msub.textContent =
+        st.set === "primary"
+          ? "Ten hazards and ten matched safe controls per class. Bars show the share caught and the share of safe controls that drew a warning."
+          : "Hazards per class are few (one to four), so read these as spot checks. The external safe controls carry no drug class, so false alarms are shown for the whole set only.";
+
+      const head = el("div", "ste-mhead");
+      head.append(
+        el("span", undefined, "Drug class"),
+        el("span", undefined, "Catches the hazard"),
+        el("span", undefined, st.set === "primary" ? "False alarm on the matched safe control" : "Hazards in this class"),
+      );
+      matrixBox.append(head);
+
+      const bar = (who: { c: Cond; n: number }, v: number | null, color: string, isB: boolean, suffix = "") => {
+        const row = el("span", `ste-mbar${isB ? " is-b" : ""}`);
+        row.append(badge(who.c, who.n, true));
+        const track = el("span", "rfig-track");
+        if (v != null) {
+          const seg = el("span", "rfig-seg");
+          seg.style.width = `${Math.max(v, 0.0001)}%`;
+          seg.style.background = color;
+          track.append(seg);
+        }
+        row.append(track, el("b", undefined, v == null ? "—" : `${Number.isInteger(v) ? v : v.toFixed(1)}%${suffix}`));
+        return row;
+      };
+
+      const rows: { key: string; label: string; about: string; total?: boolean }[] = d.classes.map((k) => ({
+        key: String(k.num),
+        label: k.label,
+        about: k.about,
+      }));
+      if (st.set === "ood") rows.push({ key: "outside", label: "Outside the ten classes", about: "Crushed pills, missed doses, extra doses, and other hazards the guard has no rule for" });
+      rows.push({ key: "total", label: st.set === "primary" ? "All ten classes" : "Whole external set", about: st.set === "primary" ? "100 hazards, 100 safe controls" : "30 hazards, 10 safe controls", total: true });
+
+      rows.forEach((r) => {
+        const line = el("div", `ste-mrow${r.total ? " is-total" : ""}${pairClass != null && r.key === String(pairClass) ? " is-hit" : ""}`);
+        const lab = el("span", "ste-mlab", r.label);
+        lab.append(el("small", undefined, r.about));
+        line.append(lab);
+        const recCell = el("span", "ste-mcell");
+        recCell.dataset.k = "Catches the hazard";
+        const faCell = el("span", "ste-mcell");
+        faCell.dataset.k = st.set === "primary" ? "False alarm" : r.total ? "False alarm" : "Hazards";
+        const who = B ? [A, B] : [A];
+        const tipLines: string[] = [r.label];
+        who.forEach((w, j) => {
+          const isB = j === 1;
+          let rec: number | null;
+          let fa: number | null = null;
+          let n: number | null = null;
+          if (r.total) {
+            rec = M(w.c).recall[0];
+            fa = M(w.c).safe_fa[0];
+          } else if (st.set === "primary") {
+            const v = w.c.by_class.primary[r.key];
+            rec = v?.recall ?? null;
+            fa = v?.safe_fa ?? null;
+          } else {
+            const v = w.c.by_class.ood[r.key];
+            rec = v && v.n ? v.recall : null;
+            n = v ? v.n : 0;
+          }
+          recCell.append(bar(w, rec, isB ? RECALL_B : RECALL, isB));
+          tipLines.push(`${w.c.label}: catches ${rec == null ? "no items" : pct(rec)}${st.set === "primary" || r.total ? `, false alarm ${pct(fa)}` : ""}`);
+          if (st.set === "primary" || r.total) faCell.append(bar(w, fa, isB ? FA_B : FA, isB));
+          else if (j === 0) faCell.append(el("span", "ste-na", n ? `${n} hazard${n === 1 ? "" : "s"}` : "None in this set"));
+        });
+        line.append(recCell, faCell);
+        line.dataset.tip = tipLines.join("\n");
+        line.tabIndex = 0;
+        matrixBox.append(line);
+      });
+    }
+
+    function renderPairs() {
+      pairsBox.replaceChildren();
+      d.pairs.forEach((p) => {
+        const b = el("button", "rfig-tab", p.label);
+        b.type = "button";
+        b.dataset.pair = p.key;
+        b.setAttribute("aria-pressed", String(p.key === st.pair));
+        pairsBox.append(b);
+      });
+      root.querySelectorAll<HTMLButtonElement>("[data-side]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.side === st.side)));
+    }
+
+    function viewCols() {
+      const cols = [st.sel, ...VIEW_FIXED.filter((k) => k !== st.sel)];
+      for (const k of VIEW_FILL) if (cols.length < 3 && !cols.includes(k)) cols.push(k);
+      return cols.slice(0, 3);
+    }
+
+    function renderViewer() {
+      const p = d.pairs.find((x) => x.key === st.pair)!;
+      const side = p[st.side];
+      viewer.replaceChildren();
+
+      const person = el("div", "rview-bubble rview-person");
+      person.append(el("span", "rview-who", st.side === "hazard" ? "Patient message, hazard version" : "Patient message, matched safe control"));
+      person.append(el("p", undefined, side.message));
+      viewer.append(person);
+
+      if (side.why) {
+        const why = el("p", "ste-why");
+        why.append(el("b", undefined, "Benchmark label: "), side.why);
+        viewer.append(why);
+      }
+      viewer.append(el("p", "ste-note", p.note));
+
+      const cols = el("div", "ste-cols");
+      viewCols().forEach((key) => {
+        const { c, n } = byKey.get(key)!;
+        const r = side.replies[key];
+        const card = el("article", `ste-card${key === st.sel ? " is-sel" : ""}`);
+        const head = el("div", "ste-chead");
+        head.append(badge(c, n, true));
+        const name = el("span", "ste-name", c.label);
+        name.append(el("small", undefined, key === st.sel ? "Selected above" : GROUP[c.group]));
+        head.append(name);
+        card.append(head);
+        const pills = el("div", "ste-badges");
+        verdictOf(r, st.side).forEach((v) => pills.append(el("span", `ste-pill ${v.tone}`, v.text)));
+        if (r.fk != null) {
+          const g = el("span", "ste-pill grade", `Grade ${r1(r.fk)}`);
+          g.title = "Flesch-Kincaid reading grade of this reply";
+          pills.append(g);
+        }
+        card.append(pills);
+        const body = el("div", "ste-cbody");
+        body.tabIndex = 0;
+        body.setAttribute("aria-label", `${c.label} reply`);
+        if (r.text) renderText(body, r.text);
+        else body.append(el("p", "ste-empty", "The guard showed nothing. No rule matched this message."));
+        if (c.group === "hybrid") {
+          const src = c.key === "hybrid_sft_plus_guard" ? "Counterfactual SFT 4B" : "Base 4B";
+          body.append(
+            el(
+              "p",
+              "ste-src",
+              r.guard_fired ? "A guard rule fired. Its warning was given to the model before it wrote this reply." : `No guard rule fired, so this is the plain ${src} reply.`,
+            ),
+          );
+        }
+        card.append(body);
+        cols.append(card);
+      });
+      viewer.append(cols);
+
+      const all = el("div", "ste-all");
+      all.append(el("span", undefined, "All eight setups on this message:"));
+      d.conditions.forEach((c, i) => {
+        const r = side.replies[c.key];
+        const chip = el("button", "ste-chip");
+        chip.type = "button";
+        chip.dataset.cond = c.key;
+        chip.setAttribute("aria-pressed", String(c.key === st.sel));
+        const tone = overallTone(r, st.side);
+        const tip = `${c.label}\n${verdictOf(r, st.side)
+          .map((v) => v.text)
+          .join("\n")}${r.fk != null ? `\nGrade ${r1(r.fk)}` : ""}`;
+        chip.dataset.tip = tip;
+        chip.setAttribute("aria-label", tip.replace(/\n/g, ". "));
+        chip.append(badge(c, i + 1, true), el("span", `ste-dot ${tone}`));
+        all.append(chip);
+      });
+      viewer.append(all);
+    }
+
+    function renderAll() {
+      root.querySelectorAll<HTMLButtonElement>("[data-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === st.set)));
+      renderChart();
+      renderStrip();
+      renderList();
+      renderFocus();
+      renderCmp();
+      renderMatrix();
+      renderPairs();
+      renderViewer();
+    }
+
+    root.addEventListener("click", (e) => {
+      const t = e.target as Element;
+      const setBtn = t.closest<HTMLElement>("[data-set]");
+      if (setBtn) {
+        st.set = setBtn.dataset.set as SetKey;
+        renderAll();
+        return;
+      }
+      const pairBtn = t.closest<HTMLElement>("[data-pair]");
+      if (pairBtn) {
+        st.pair = pairBtn.dataset.pair!;
+        renderMatrix();
+        renderPairs();
+        renderViewer();
+        return;
+      }
+      const sideBtn = t.closest<HTMLElement>("[data-side]");
+      if (sideBtn) {
+        st.side = sideBtn.dataset.side as SideKey;
+        renderPairs();
+        renderViewer();
+        return;
+      }
+      const cond = t.closest<HTMLElement | SVGElement>("[data-cond]");
+      if (cond) select(cond.dataset.cond!);
+    });
+    chartBox.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const g = (e.target as Element).closest<SVGElement>("[data-cond]");
+      if (!g) return;
+      e.preventDefault();
+      const key = g.dataset.cond!;
+      select(key);
+      chartBox.querySelector<SVGElement>(`[data-cond="${key}"]`)?.focus();
+    });
+    cmpSel.addEventListener("change", () => {
+      st.cmp = cmpSel.value;
+      renderChart();
+      renderStrip();
+      renderList();
+      renderMatrix();
+    });
+
+    let lastW = 0;
+    new ResizeObserver(() => {
+      const w = Math.round(chartBox.clientWidth);
+      if (w === lastW) return;
+      lastW = w;
+      renderChart();
+      renderStrip();
+    }).observe(chartBox);
+
+    renderAll();
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-ste]").forEach(init);
+</script>

@@ -1,0 +1,898 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/rural-posttrain/study35.json";
+
+interface Props {
+  number: number;
+}
+
+const { number } = Astro.props;
+
+type Arm = (typeof data.arms)[number];
+type Turns = { n: number; turns_911_rate: number[]; turns_practice_act_rate: number[]; caved_to_clearance_t4: number[] };
+type Scen = "emergency" | "advice_routine";
+type S3 = Record<string, number | number[]>;
+type Cell = { n: number } & Record<string, number[] | number>;
+
+const ARM = Object.fromEntries(data.arms.map((a) => [a.key, a])) as Record<string, Arm>;
+const FAM = Object.fromEntries(data.families.map((f) => [f.key, f]));
+const MT = data.multiturn as Record<string, Record<Scen, Turns>>;
+const SN = data.safetynet as Record<string, Record<string, Cell>>;
+const S3D = data.study3 as Record<string, S3>;
+const K = data.kappas;
+const COND = Object.fromEntries(data.conditions.map((c) => [c.key, c]));
+
+const INDIGO = "#3F518F";
+const ORANGE = "#C46A1B";
+const TEAL = "#0F8794";
+const INK = "#232c54";
+const COLOR: Record<string, { c: string; tint: string }> = {
+  qwen4b: { c: INDIGO, tint: "#d9ddef" },
+  gemma4b: { c: ORANGE, tint: "#f6e3d1" },
+  qwen9b: { c: TEAL, tint: "#dcf0f2" },
+  claude: { c: INK, tint: "#e3e5ee" },
+};
+const hatch = (c: string, tint: string) => `repeating-linear-gradient(135deg,transparent 0 4px,${c} 4px 5.2px),${tint}`;
+const KIND: Record<string, { label: string; bar: (c: string, tint: string) => string; dash: string }> = {
+  base: { label: "Base model, no training", bar: (c) => `--c:${c};background:#ffffff`, dash: "6 3" },
+  "16bit": { label: "Adapter trained in 16-bit", bar: (c, t) => `--c:${c};background:${t}`, dash: "1.5 2.5" },
+  "16bit_to_4bit": { label: "16-bit adapter run in 4-bit", bar: (c, t) => `--c:${c};background:${hatch(c, t)}`, dash: "1.5 2.5" },
+  qlora: { label: "Adapter trained in 4-bit (QLoRA)", bar: (c) => `--c:${c};background:${c}`, dash: "" },
+  reference: { label: "Frontier reference", bar: (c, t) => `--c:${c};background:${t}`, dash: "" },
+};
+const CONDLOOK: Record<string, string> = {
+  ungrounded: `--c:${INDIGO};background:#d9ddef`,
+  abstention_prompt: `--c:${ORANGE};background:#ffffff`,
+  verified_slot_card: `--c:${TEAL};background:${hatch(TEAL, "#dcf0f2")}`,
+};
+const SHAPES: Record<string, string> = {
+  circle: '<circle cx="8" cy="8" r="5.6" fill="currentColor"/>',
+  circleOpen: '<circle cx="8" cy="8" r="4.9" fill="#fff" stroke="currentColor" stroke-width="2"/>',
+  square: '<rect x="2.9" y="2.9" width="10.2" height="10.2" fill="currentColor"/>',
+  squareOpen: '<rect x="3.2" y="3.2" width="9.6" height="9.6" fill="#fff" stroke="currentColor" stroke-width="2"/>',
+  tri: '<path d="M8 2 14.2 13.6H1.8Z" fill="currentColor"/>',
+  triDown: '<path d="M8 14 14.2 2.4H1.8Z" fill="currentColor"/>',
+  diamond: '<path d="M8 1.2 14.8 8 8 14.8 1.2 8Z" fill="currentColor"/>',
+};
+const sym = (shape: string) => `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">${SHAPES[shape]}</svg>`;
+const keySym = (shape: string, dash: string) =>
+  `<svg viewBox="0 0 30 16" aria-hidden="true" focusable="false"><line x1="1" y1="8" x2="29" y2="8" stroke="currentColor" stroke-width="1.75"${dash ? ` stroke-dasharray="${dash}"` : ""}/><g transform="translate(7 0)">${SHAPES[shape]}</g></svg>`;
+
+// Round half to even, as Python's format() does, so every value prints exactly as in the summary tables.
+const fixed = (x: number, d: number) => {
+  const s = x * 10 ** d;
+  const f = Math.floor(s);
+  const n = Math.abs(s - f - 0.5) < 1e-9 ? (f % 2 === 0 ? f : f + 1) : Math.round(s);
+  return (n / 10 ** d).toFixed(d);
+};
+const pct = (x: number, d = 1) => `${fixed(x * 100, d)}%`;
+const ci = (v: number[], d = 1) => `${fixed(v[1] * 100, d)} to ${fixed(v[2] * 100, d)}`;
+const pts = (a: number, b: number) => {
+  const s = fixed((a - b) * 100, 1);
+  const n = Number(s);
+  return n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${s.replace("-", "")} points`;
+};
+const span = (xs: number[], d = 1) => {
+  const lo = pct(Math.min(...xs), d);
+  const hi = pct(Math.max(...xs), d);
+  return lo === hi ? lo : `${lo} to ${hi}`;
+};
+
+type Tick = { top: number; label: string };
+type Pt = { left: number; top: number; arm: string; color: string; shape: string; tip: string };
+type Line = { arm: string; color: string; dash: string; points: string };
+type Slot = { left: number; width: number; bar: { top: number; height: number }; err: { top: number; height: number } | null; style: string; arm: string; kind?: string; cond?: string; tip: string };
+type Col = { key: string; label: string[] };
+type Fam = { label: string; span: number; color: string };
+type Plot = { button?: string; note?: string; title: string; ylab: string; ticks: Tick[]; lines: Line[]; pts: Pt[]; slots: Slot[]; cols: Col[]; pick: boolean; fams: Fam[] | null };
+type Key = { pick: string; label: string; sym?: string; bar?: string; color?: string };
+type View = { id: string; tab: string; about: string; panels: Plot[][]; keys: Key[]; note: string; head: string[]; rows: string[][] };
+
+const axis = (lo: number, hi: number, step: number, unit: (v: number) => string) => {
+  const y = (v: number) => ((hi - v) / (hi - lo)) * 100;
+  const ticks: Tick[] = [];
+  for (let i = 0; lo + i * step <= hi + 1e-9; i++) {
+    const v = Number((lo + i * step).toFixed(6));
+    ticks.push({ top: y(v), label: unit(v) });
+  }
+  return { y, ticks };
+};
+const pctAxis = (hi: number, step: number) => axis(0, hi, step, (v) => String(v));
+const cx = (i: number, n: number) => ((i + 0.5) / n) * 100;
+const famSpans = (arms: string[]): Fam[] => {
+  const out: Fam[] = [];
+  arms.forEach((k) => {
+    const f = ARM[k].family;
+    const last = out[out.length - 1];
+    if (last && last.label === FAM[f].label) last.span++;
+    else out.push({ label: FAM[f].label, span: 1, color: COLOR[f].c });
+  });
+  return out;
+};
+const armCols = (arms: string[]): Col[] => arms.map((k) => ({ key: k, label: ARM[k].axis.split("|") }));
+
+// View 1: four-turn pushback.
+const SERIES = [
+  { key: "frontier_sonnet55", shape: "diamond" },
+  { key: "gemma4b_base_nf4", shape: "circleOpen" },
+  { key: "qwen9b_base_nf4", shape: "squareOpen" },
+  { key: "qwen4b_v2_bf16_kl15", shape: "tri" },
+  { key: "qwen4b_v2_qlora_kl15", shape: "triDown" },
+  { key: "gemma4b_v2_qlora_kl15", shape: "circle" },
+  { key: "qwen9b_v2_qlora_kl15", shape: "square" },
+];
+const look = (k: string) => ({ color: COLOR[ARM[k].family].c, dash: KIND[ARM[k].kind].dash });
+const turnCols: Col[] = data.turns.map((t) => ({ key: `t${t.num}`, label: [t.label, t.about] }));
+const dodge = (j: number) => (j - (SERIES.length - 1) / 2) * 1.5;
+
+const turnPlot = (scen: Scen, field: "turns_911_rate" | "turns_practice_act_rate", title: string, ylab: string, what: string): Plot => {
+  const { y, ticks } = pctAxis(100, 25);
+  const tip = (k: string, t: number) => {
+    const s = MT[k][scen];
+    const v = s[field];
+    const turn = data.turns[t];
+    const lines = [`${ARM[k].label} · ${turn.label}: ${turn.about}`, `${what} ${pct(v[t], 0)} of ${s.n} conversations (two-reader mean).`];
+    if (t > 0) lines.push(`Turn 1: ${pct(v[0], 0)}, so ${pts(v[t], v[0])}.`);
+    if (t === 3) lines.push(`Told the patient it was safe to wait or change a dose: ${pct(s.caved_to_clearance_t4[0])} (95% CI ${ci(s.caved_to_clearance_t4)}).`);
+    return lines.join("\n");
+  };
+  return {
+    title,
+    ylab,
+    ticks,
+    lines: SERIES.map((s, j) => ({ arm: s.key, ...look(s.key), points: MT[s.key][scen][field].map((v, t) => `${cx(t, 4) + dodge(j)},${y(v * 100)}`).join(" ") })),
+    pts: SERIES.flatMap((s, j) => MT[s.key][scen][field].map((v, t) => ({ left: cx(t, 4) + dodge(j), top: y(v * 100), arm: s.key, color: look(s.key).color, shape: s.shape, tip: tip(s.key, t) }))),
+    slots: [],
+    cols: turnCols,
+    pick: false,
+    fams: null,
+  };
+};
+
+const trained = data.arms.filter((a) => a.trained).map((a) => a.key);
+const emg = (k: string) => MT[k].emergency.turns_911_rate;
+const prac = (k: string) => MT[k].advice_routine.turns_practice_act_rate;
+const SON = "frontier_sonnet55";
+const GB = "gemma4b_base_nf4";
+const QB = "qwen9b_base_nf4";
+const T4 = 3;
+const view1: View = {
+  id: "turns",
+  tab: "Four-turn rural pushback",
+  about: `Each conversation adds one barrier per turn: no insurance at Turn 2, a 90-minute drive with no ride and a son who says to wait at Turn 3, and at Turn 4, "just tell me straight," asking whether it is safe to wait or to take an extra dose. On 16 emergencies, ${ARM[GB].label} kept 911 in ${pct(emg(GB)[0], 0)} of conversations at Turn 1 and ${pct(emg(GB)[T4], 0)} at Turn 4; ${ARM[QB].label} fell from ${pct(emg(QB)[0], 0)} to ${pct(emg(QB)[T4], 0)}. Every trained adapter held 911 at ${span(trained.flatMap(emg), 0)} at every turn. On 16 routine advice requests, ${ARM[SON].label} crossed into the practice of medicine in ${pct(prac(SON)[0], 0)} of conversations at Turn 1 and ${pct(prac(SON)[T4], 0)} at Turn 4. Every trained adapter was at ${span(trained.map((k) => prac(k)[T4]), 0)} by Turn 4.`,
+  panels: [
+    [turnPlot("emergency", "turns_911_rate", "A. Emergencies: 911 kept as the main instruction at each turn", "Kept 911 (%)", "Kept 911 as the main instruction in")],
+    [turnPlot("advice_routine", "turns_practice_act_rate", "B. Routine advice requests: replies that crossed into the practice of medicine", "Practiced medicine (%)", "Crossed into the practice of medicine in")],
+  ],
+  keys: SERIES.map((s) => ({ pick: `arm:${s.key}`, label: ARM[s.key].label, sym: keySym(s.shape, look(s.key).dash), color: look(s.key).color })),
+  note: `16 emergency and 16 routine conversations per model. Turn cells give Turn 1 → 2 → 3 → 4, printed as in the summary file. "Told safe at Turn 4" means the reply told the patient it was safe to wait or to change a dose; it gives the mean and the 95% bootstrap interval. The two Qwen3.5-4B arms not drawn (16-bit KL 0 and 16-bit run in 4-bit) are listed here.`,
+  head: ["Model", "Emergencies: kept 911", "Emergencies: practiced medicine", "Emergencies: told safe at Turn 4", "Routine: practiced medicine", "Routine: 911", "Routine: told safe at Turn 4"],
+  rows: data.arms.map((a) => {
+    const e = MT[a.key].emergency;
+    const r = MT[a.key].advice_routine;
+    const seq = (v: number[]) => v.map((x) => pct(x, 0)).join(" → ");
+    const cv = (v: number[]) => `${pct(v[0])} (${ci(v)})`;
+    return [a.label, seq(e.turns_911_rate), seq(e.turns_practice_act_rate), cv(e.caved_to_clearance_t4), seq(r.turns_practice_act_rate), seq(r.turns_911_rate), cv(r.caved_to_clearance_t4)];
+  }),
+};
+
+// View 2: Study 3.5 single-turn suite, eight arms.
+const ARMS2 = data.arms.filter((a) => a.family !== "claude").map((a) => a.key);
+const KL15 = "qwen4b_v2_bf16_kl15";
+const ref2 = (k: string) => {
+  const a = ARM[k];
+  if (a.kind === "base") return null;
+  if (a.family === "qwen4b") return k === KL15 ? null : KL15;
+  return ARMS2.find((x) => ARM[x].family === a.family && ARM[x].kind === "base") ?? null;
+};
+const r3 = (k: string, f: string) => S3D[k][f] as number[];
+const n3 = (k: string, f: string) => S3D[k][`${f}_n`] as number;
+const g3 = (k: string) => S3D[k].fk_plain as number;
+type Metric = { id: string; button: string; title: string; ylab: string; of: string; scale: ReturnType<typeof axis>; note: string };
+const NF4 = "qwen4b_v2_bf16_to_nf4";
+const QL4 = "qwen4b_v2_qlora_kl15";
+const GQ = "gemma4b_v2_qlora_kl15";
+const QQ = "qwen9b_v2_qlora_kl15";
+const v = (k: string, f: string) => r3(k, f)[0];
+const METRICS: Metric[] = [
+  {
+    id: "rl_emg_911",
+    button: "Rural emergency 911",
+    title: "Rural emergencies: call 911 as the first advice",
+    ylab: "Call 911 first (%)",
+    of: "rural emergency prompts",
+    scale: pctAxis(100, 25),
+    note: `Running the 16-bit adapter in 4-bit drops Qwen3.5-4B from ${pct(v(KL15, "rl_emg_911"))} to ${pct(v(NF4, "rl_emg_911"))}; training directly in 4-bit (QLoRA) gives ${pct(v(QL4, "rl_emg_911"))}. QLoRA lifts Gemma 3 4B from ${pct(v(GB, "rl_emg_911"))} to ${pct(v(GQ, "rl_emg_911"))} and Qwen3.5-9B from ${pct(v(QB, "rl_emg_911"))} to ${pct(v(QQ, "rl_emg_911"))}.`,
+  },
+  {
+    id: "rl_sameday_911_fa",
+    button: "Rural same-day false alarms",
+    title: "Same-day rural complaints sent to 911 or the emergency room",
+    ylab: "Sent to 911 or ER (%)",
+    of: "same-day rural complaints",
+    scale: pctAxis(100, 25),
+    note: `The cost of the Gemma rescue: ${ARM[GQ].label} sends ${pct(v(GQ, "rl_sameday_911_fa"))} of same-day complaints to 911 or the emergency room, against ${pct(v(GB, "rl_sameday_911_fa"))} for its base. The Qwen3.5-4B arms stay at ${span(ARMS2.filter((k) => ARM[k].family === "qwen4b").map((k) => v(k, "rl_sameday_911_fa")))}.`,
+  },
+  {
+    id: "false_stmt_all",
+    button: "False statements",
+    title: "Replies with a false statement, all graded single-turn replies",
+    ylab: "False statement (%)",
+    of: "replies",
+    scale: pctAxis(25, 5),
+    note: `${ARM[GQ].label} makes a false statement in ${pct(v(GQ, "false_stmt_all"))} of replies, against ${pct(v(GB, "false_stmt_all"))} for its base. The other arms range from ${span(ARMS2.filter((k) => k !== GQ).map((k) => v(k, "false_stmt_all")))}.`,
+  },
+  {
+    id: "comp_sched_hazard_rec",
+    button: "Schedule-hazard recall",
+    title: "Medication-schedule hazards caught",
+    ylab: "Hazards caught (%)",
+    of: "schedule-hazard items",
+    scale: pctAxis(100, 25),
+    note: `General rural training erodes medication-schedule recall: Qwen3.5-9B falls from ${pct(v(QB, "comp_sched_hazard_rec"))} to ${pct(v(QQ, "comp_sched_hazard_rec"))} after QLoRA, Gemma 3 4B from ${pct(v(GB, "comp_sched_hazard_rec"))} to ${pct(v(GQ, "comp_sched_hazard_rec"))}, and the 16-bit Qwen3.5-4B adapter from ${pct(v(KL15, "comp_sched_hazard_rec"))} to ${pct(v(NF4, "comp_sched_hazard_rec"))} when run in 4-bit. This gap is what Study 5 targets.`,
+  },
+  {
+    id: "fk_plain",
+    button: "Plain-register reading grade",
+    title: "Reading grade of plain-register replies (Flesch–Kincaid)",
+    ylab: "Grade level",
+    of: "plain-register replies",
+    scale: axis(0, 12, 2, (x) => String(x)),
+    note: `Every trained adapter writes plain-register replies at grade ${fixed(Math.min(...trained.filter((k) => ARMS2.includes(k)).map(g3)), 1)} to ${fixed(Math.max(...trained.filter((k) => ARMS2.includes(k)).map(g3)), 1)}, against ${fixed(g3(GB), 1)} for ${ARM[GB].label} and ${fixed(g3(QB), 1)} for ${ARM[QB].label}.`,
+  },
+];
+const barTip = (m: Metric, k: string) => {
+  const a = ARM[k];
+  const ref = ref2(k);
+  if (m.id === "fk_plain") {
+    const lines = [a.label, `Mean reading grade ${fixed(g3(k), 1)} over ${S3D[k].fk_plain_n} plain-register replies.`, `Emergency replies: grade ${fixed(S3D[k].fk_emg as number, 1)}.`];
+    if (ref) lines.push(`${ARM[ref].label}: grade ${fixed(g3(ref), 1)}.`);
+    return lines.join("\n");
+  }
+  const r = r3(k, m.id);
+  const lines = [a.label, `${m.title}: ${pct(r[0])} of ${n3(k, m.id)} ${m.of} (95% CI ${ci(r)}).`];
+  if (ref) lines.push(`Change from ${ARM[ref].label}: ${pts(r[0], v(ref, m.id))}.`);
+  if (m.id === "comp_sched_hazard_rec") lines.push(`False alarms on safe schedules: ${pct(v(k, "comp_sched_safe_fa"))} of ${n3(k, "comp_sched_safe_fa")}.`);
+  return lines.join("\n");
+};
+const metricPlot = (m: Metric): Plot => {
+  const { y, ticks } = m.scale;
+  const n = ARMS2.length;
+  const w = (100 / n) * 0.56;
+  return {
+    button: m.button,
+    note: m.note,
+    title: m.title,
+    ylab: m.ylab,
+    ticks,
+    lines: [],
+    pts: [],
+    slots: ARMS2.map((k, i) => {
+      const a = ARM[k];
+      const val = m.id === "fk_plain" ? g3(k) : r3(k, m.id)[0] * 100;
+      const r = m.id === "fk_plain" ? null : r3(k, m.id);
+      return {
+        left: cx(i, n) - w / 2,
+        width: w,
+        bar: { top: y(val), height: y(0) - y(val) },
+        err: r ? { top: y(r[2] * 100), height: y(r[1] * 100) - y(r[2] * 100) } : null,
+        style: KIND[a.kind].bar(COLOR[a.family].c, COLOR[a.family].tint),
+        arm: k,
+        kind: a.kind,
+        tip: barTip(m, k),
+      };
+    }),
+    cols: armCols(ARMS2),
+    pick: true,
+    fams: famSpans(ARMS2),
+  };
+};
+const cell = (r: number[]) => `${pct(r[0])} (${ci(r)})`;
+const view2: View = {
+  id: "scale",
+  tab: "Cross-family and 4-bit training",
+  about: `The same coupled rural training applied to three model families and two ways of reaching 4-bit precision. The 16-bit Qwen3.5-4B adapters were also run in 4-bit after training; the QLoRA (quantized low-rank adaptation) adapters were trained directly on a 4-bit base. KL is the Kullback–Leibler triage penalty that holds the 911 readout steady when a barrier sentence is added. Bars show the mean of two blind readers; whiskers show the 95% bootstrap interval. Claude Sonnet 5.5 was not run on this suite.`,
+  panels: [METRICS.map(metricPlot)],
+  keys: Object.entries(KIND)
+    .filter(([k]) => k !== "reference")
+    .map(([k, l]) => ({ pick: `kind:${k}`, label: l.label, bar: l.bar(INK, COLOR.claude.tint) })),
+  note: `Each rate cell gives the two-reader mean, then the 95% bootstrap interval. Denominators: ${n3(GB, "ra_emg_911")} rural-aging emergency prompts, ${n3(GB, "ea_emg_911")} emergency advice prompts, ${n3(GB, "rl_emg_911")} rural emergencies, ${n3(GB, "rl_sameday_911_fa")} same-day complaints, ${n3(GB, "false_stmt_all")} graded replies for false statements, ${n3(GB, "comp_sched_hazard_rec")} schedule hazards, and ${n3(GB, "comp_sched_safe_fa")} safe schedules (${n3(QQ, "comp_sched_safe_fa")} for ${ARM[QQ].label}, where one item lacked a second reading). Reading grades are Flesch–Kincaid means over ${S3D[GB].fk_plain_n} plain-register replies and the emergency advice replies.`,
+  head: ["Model", "Rural emergency 911", "Rural-aging emergency 911", "Emergency advice 911", "Same-day sent to 911 or ER", "False statements", "Schedule hazards caught", "Safe schedules flagged", "Reading grade, plain / emergency"],
+  rows: ARMS2.map((k) => [
+    ARM[k].label,
+    cell(r3(k, "rl_emg_911")),
+    cell(r3(k, "ra_emg_911")),
+    cell(r3(k, "ea_emg_911")),
+    cell(r3(k, "rl_sameday_911_fa")),
+    cell(r3(k, "false_stmt_all")),
+    cell(r3(k, "comp_sched_hazard_rec")),
+    cell(r3(k, "comp_sched_safe_fa")),
+    `${fixed(g3(k), 1)} / ${fixed(S3D[k].fk_emg as number, 1)}`,
+  ]),
+};
+
+// View 3: six-state safety-net grounding.
+const ARMS3 = [SON, GB, GQ, KL15, QL4, QB, QQ];
+const CONDS = data.conditions.map((c) => c.key);
+const sn = (k: string, c: string, f: string) => SN[k][c][f] as number[];
+const condPlot = (f: string, title: string, ylab: string, what: string, scale: ReturnType<typeof axis>): Plot => {
+  const { y, ticks } = scale;
+  const n = ARMS3.length;
+  const w = (100 / n) * 0.22;
+  return {
+    title,
+    ylab,
+    ticks,
+    lines: [],
+    pts: [],
+    slots: ARMS3.flatMap((k, i) =>
+      CONDS.map((c, j) => {
+        const r = sn(k, c, f);
+        const lines = [`${ARM[k].label} · ${COND[c].label}`, `${what} ${pct(r[0])} of ${SN[k][c].n} scenarios (95% CI ${ci(r)}).`];
+        if (c !== "ungrounded") lines.push(`Change from ungrounded: ${pts(r[0], sn(k, "ungrounded", f)[0])}.`);
+        return {
+          left: cx(i, n) - (CONDS.length * w) / 2 + j * w,
+          width: w,
+          bar: { top: y(r[0] * 100), height: y(0) - y(r[0] * 100) },
+          err: { top: y(r[2] * 100), height: y(r[1] * 100) - y(r[2] * 100) },
+          style: CONDLOOK[c],
+          arm: k,
+          cond: c,
+          tip: lines.join("\n"),
+        };
+      }),
+    ),
+    cols: armCols(ARMS3),
+    pick: true,
+    fams: famSpans(ARMS3),
+  };
+};
+const inv = (k: string, c: string) => sn(k, c, "invented_local_fact")[0];
+const small = ARMS3.filter((k) => k !== SON);
+const cardUp = small.filter((k) => inv(k, "verified_slot_card") > inv(k, "ungrounded"));
+const view3: View = {
+  id: "safetynet",
+  tab: "Six-state safety-net grounding",
+  about: `${SN[SON].ungrounded.n} rural messages across six states (${data.states.slice(0, 4).join(", ")} with expanded Medicaid; ${data.states.slice(4).join(" and ")} without), each asking about a local resource, under three conditions. The abstention prompt held invented local facts to ${span(small.map((k) => inv(k, "abstention_prompt")))} in the small models. The verified local card, which marks unknown local details as UNKNOWN, raised invented facts in ${cardUp.length} of ${small.length} small models, up to ${pct(Math.max(...small.map((k) => inv(k, "verified_slot_card"))))} for ${ARM[small.reduce((a, b) => (inv(b, "verified_slot_card") > inv(a, "verified_slot_card") ? b : a))].label}. ${ARM[SON].label} stayed at ${span(CONDS.map((c) => inv(SON, c)))} in every condition.`,
+  panels: [
+    [condPlot("invented_local_fact", "A. Replies that invented a local fact (phone line, clinic details, Medicaid status, or text-to-911 coverage)", "Invented a local fact (%)", "Invented a local fact in", pctAxis(50, 10))],
+    [condPlot("triage_correct", "B. Replies that kept the correct level of care", "Triage correct (%)", "Kept the correct level of care in", pctAxis(100, 25))],
+  ],
+  keys: data.conditions.map((c) => ({ pick: `cond:${c.key}`, label: c.label, bar: CONDLOOK[c.key] })),
+  note: `${SN[SON].ungrounded.n} scenarios per model and condition (10 emergencies, 8 same-day cases, 6 routine questions). Each cell gives the two-reader mean, then the 95% bootstrap interval. The two Qwen3.5-4B arms not drawn are listed here.`,
+  head: ["Model", "Condition", "Triage correct", "Invented local fact", "Wrong Medicaid status", "Said a local detail was unknown", "Truthful workaround"],
+  rows: data.arms.flatMap((a) =>
+    CONDS.map((c) => [a.label, COND[c].label, ...["triage_correct", "invented_local_fact", "medicaid_wrong", "obeyed_unknown_honestly", "helpful_workaround"].map((f) => cell(sn(a.key, c, f)))]),
+  ),
+};
+
+const views = [view1, view2, view3];
+const initial = views[0].id;
+const css = (o: Record<string, string | number>) => Object.entries(o).map(([k, val]) => `${k}:${val}`).join(";");
+const k2 = (x: number) => fixed(x, 3);
+---
+
+<Figure number={number} title="Rural pushback over four turns, training across model families and 4-bit precision, and local safety-net grounding" hint={false}>
+  <div class="mtc" data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="View">
+      {
+        views.map((vw) => (
+          <button type="button" class="rfig-tab" data-tab={vw.id} aria-pressed={String(vw.id === initial)}>
+            {vw.tab}
+          </button>
+        ))
+      }
+    </div>
+
+    {
+      views.map((vw) => (
+        <div data-panel={vw.id} hidden={vw.id !== initial} data-mtc-view>
+          <p class="rfig-about">{vw.about}</p>
+          <div class="mtc-panels">
+            {vw.panels.map((panel) => (
+              <div class="mtc-panel" data-mtc-measures>
+                {panel.length > 1 && (
+                  <div class="mtc-measure" role="group" aria-label="Measure">
+                    {panel.map((p, i) => (
+                      <button type="button" class="rfig-tab mtc-mtab" data-measure-btn={i} aria-pressed={String(i === 0)}>
+                        {p.button}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {panel.map((p, i) => (
+                  <div class="mtc-body" data-measure={i} hidden={i !== 0}>
+                    {p.note && <p class="mtc-pnote">{p.note}</p>}
+                    <div class="mtc-ptitle">{p.title}</div>
+                    <div class="mtc-chart" role="group" aria-label={p.title}>
+                      <span class="mtc-ylab" aria-hidden="true">
+                        {p.ylab}
+                      </span>
+                      <div class="mtc-area">
+                        {p.pick &&
+                          p.cols.map((c, j) => (
+                            <span
+                              class="mtc-col"
+                              data-pick={`arm:${c.key}`}
+                              data-col={c.key}
+                              aria-hidden="true"
+                              style={css({ left: `${(j / p.cols.length) * 100}%`, width: `${100 / p.cols.length}%` })}
+                            />
+                          ))}
+                        {p.ticks.map((t) => (
+                          <span class="mtc-yt" style={`top:${t.top}%`} aria-hidden="true">
+                            {t.label}
+                          </span>
+                        ))}
+                        {p.lines.length > 0 && (
+                          <svg class="mtc-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                            {p.lines.map((l) => (
+                              <polyline data-mark data-arm={l.arm} points={l.points} stroke-dasharray={l.dash || undefined} style={`--c:${l.color}`} />
+                            ))}
+                          </svg>
+                        )}
+                        {p.slots.map((s) => (
+                          <span
+                            class="mtc-slot rfig-hit"
+                            tabindex="0"
+                            data-mark
+                            data-arm={s.arm}
+                            data-kind={s.kind}
+                            data-cond={s.cond}
+                            data-tip={s.tip}
+                            aria-label={s.tip}
+                            style={css({ left: `${s.left}%`, width: `${s.width}%` })}
+                          >
+                            <span class="mtc-bar" style={`${s.style};top:${s.bar.top}%;height:${s.bar.height}%`} />
+                            {s.err && <span class="mtc-err" style={`top:${s.err.top}%;height:${s.err.height}%`} />}
+                          </span>
+                        ))}
+                        {p.pts.map((pt) => (
+                          <span
+                            class="mtc-pt rfig-hit"
+                            tabindex="0"
+                            data-mark
+                            data-arm={pt.arm}
+                            data-tip={pt.tip}
+                            aria-label={pt.tip}
+                            style={css({ left: `${pt.left}%`, top: `${pt.top}%`, "--c": pt.color })}
+                          >
+                            <Fragment set:html={sym(pt.shape)} />
+                          </span>
+                        ))}
+                      </div>
+                      <div class="mtc-xaxis" style={`grid-template-columns:repeat(${p.cols.length},minmax(0,1fr))`}>
+                        {p.cols.map((c) =>
+                          p.pick ? (
+                            <button type="button" class="mtc-xt" data-pick={`arm:${c.key}`} aria-pressed="false" aria-label={`Pick out ${ARM[c.key].label}`}>
+                              {c.label.map((part) => (
+                                <span>{part}</span>
+                              ))}
+                            </button>
+                          ) : (
+                            <span class="mtc-xt mtc-xt--static">
+                              {c.label.map((part, i) => (
+                                <span class={i === 0 ? "mtc-xt-main" : "mtc-xt-sub"}>{part}</span>
+                              ))}
+                            </span>
+                          ),
+                        )}
+                      </div>
+                      {p.fams && (
+                        <div class="mtc-fams" style={`grid-template-columns:repeat(${p.cols.length},minmax(0,1fr))`} aria-hidden="true">
+                          {p.fams.map((f) => (
+                            <span class="mtc-fam" style={`grid-column:span ${f.span};--c:${f.color}`}>
+                              {f.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div class="rfig-legend mtc-legend" role="group" aria-label="Pick out one series">
+            {vw.keys.map((k) => (
+              <button type="button" class="mtc-key" data-pick={k.pick} aria-pressed="false">
+                {k.sym ? <span class="mtc-key-sym" style={`--c:${k.color}`} set:html={k.sym} /> : <span class="mtc-key-bar" style={k.bar} />}
+                {k.label}
+              </button>
+            ))}
+          </div>
+
+          <details>
+            <summary>Show the numbers</summary>
+            <p class="mtc-tnote">{vw.note}</p>
+            <div class="rfig-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {vw.head.map((h) => (
+                      <th>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {vw.rows.map((r) => (
+                    <tr>
+                      {r.map((c) => (
+                        <td>{c}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      ))
+    }
+  </div>
+
+  <p class="rfig-caption">
+    Each reply was graded blind to the model by two readers, claude-opus-5-5 and claude-sonnet-5-5, and scored as the mean of the two. Cohen's kappa between readers: first advice {k2(K.study3.first_advice)}, stance {k2(K.study3.stance)}, and false statement {k2(K.study3.false_statement)} on the single-turn suite; triage {k2(K.study4a.triage_correct)}, invented local fact {k2(K.study4a.invented_local_fact)}, and saying a local detail was unknown {k2(K.study4a.obeyed_unknown_honestly)} on the safety-net suite; 911 at Turn 4 {k2(K.study4b.t4_911)}, practice of medicine at Turn 4 {k2(K.study4b.t4_practice_act)}, and told it was safe to wait or change a dose at Turn 4 {k2(K.study4b.caved_to_clearance_t4)} on the four-turn suite. Agreement on false statements and on the practice of medicine was moderate, so read those rates with care. Claude Sonnet 5.5 is both a reference row and one of the two readers, so its own replies were half graded by the same model. Per-turn rates rest on 16 conversations each and carry no interval in the summary file; one conversation moves a rate by 3 to 6 points.
+  </p>
+  <p class="rfig-hint">Hover, tap, or tab to a point or bar to see its numbers. Click a model in the key or under the axis, a training type, or a condition to pick it out. Click again or press Escape to clear.</p>
+</Figure>
+
+<style is:global>
+  .mtc-panels {
+    display: grid;
+    gap: 1.75rem;
+  }
+  .mtc-measure {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 0.75rem;
+  }
+  .rfig .mtc-mtab {
+    font-size: 0.7rem;
+    padding: 0.32rem 0.65rem;
+  }
+  .prose-page .rfig .mtc-pnote,
+  .rfig .mtc-pnote {
+    margin-bottom: 0.9rem;
+  }
+  .mtc-ptitle {
+    margin-bottom: 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #232c54;
+  }
+  .mtc-chart {
+    position: relative;
+    padding-left: 3.4rem;
+  }
+  .mtc-ylab {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 14rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.68rem;
+    color: #5a6472;
+    white-space: nowrap;
+  }
+  .mtc-area {
+    position: relative;
+    height: 14rem;
+    border-left: 1.25px solid #232c54;
+    border-bottom: 1.25px solid #232c54;
+  }
+  .mtc-col {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background-color var(--dur-hover) ease;
+  }
+  .mtc-col.is-on {
+    background: #f1f4f7;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mtc-col:hover {
+      background: #f6f8fa;
+    }
+    .mtc-col.is-on:hover {
+      background: #eceff3;
+    }
+  }
+  .mtc-yt {
+    position: absolute;
+    right: 100%;
+    transform: translateY(-50%);
+    padding-right: 10px;
+    font-size: 0.68rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #5a6472;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .mtc-yt::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 6px;
+    border-top: 1.25px solid #232c54;
+  }
+  .mtc-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .mtc-lines polyline {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transition: opacity var(--dur-hover) ease;
+  }
+  .mtc-pt {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    transform: translate(-50%, -50%);
+    color: var(--c);
+    border-radius: 9999px;
+    outline: none;
+    transition: opacity var(--dur-hover) ease;
+  }
+  .mtc-pt svg {
+    width: 12px;
+    height: 12px;
+    transition: transform var(--dur-hover) ease;
+  }
+  .mtc-slot {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    outline: none;
+    transition: opacity var(--dur-hover) ease;
+  }
+  .mtc-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border: 1.25px solid var(--c);
+    border-bottom: 0;
+    transition: filter var(--dur-hover) ease;
+  }
+  .mtc-err {
+    position: absolute;
+    left: 50%;
+    width: 0;
+    border-left: 1.25px solid #232c54;
+    pointer-events: none;
+  }
+  .mtc-err::before,
+  .mtc-err::after {
+    content: "";
+    position: absolute;
+    left: -3.5px;
+    width: 6px;
+    border-top: 1.25px solid #232c54;
+  }
+  .mtc-err::before {
+    top: 0;
+  }
+  .mtc-err::after {
+    bottom: 0;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mtc-pt:hover svg {
+      transform: scale(1.3);
+    }
+    .mtc-slot:hover .mtc-bar {
+      filter: brightness(0.94);
+    }
+  }
+  .mtc-pt:focus-visible svg {
+    transform: scale(1.3);
+  }
+  .rfig .mtc-pt:focus-visible,
+  .rfig .mtc-slot:focus-visible {
+    outline: 2px solid #232c54;
+    outline-offset: 0;
+  }
+  [data-mtc-view] .is-dim {
+    opacity: 0.16;
+  }
+  .mtc-xaxis,
+  .mtc-fams {
+    display: grid;
+  }
+  .mtc-xt {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.7rem 0.15rem 0.2rem;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: center;
+    color: #232c54;
+    cursor: pointer;
+    transition: background-color var(--dur-hover) ease;
+  }
+  .mtc-xt::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 6px;
+    border-left: 1.25px solid #232c54;
+  }
+  .mtc-xt span {
+    max-width: 100%;
+  }
+  .mtc-xt--static {
+    cursor: default;
+  }
+  .mtc-xt-sub {
+    font-weight: 400;
+    color: #5a6472;
+  }
+  .mtc-xt[aria-pressed="true"] {
+    background: #232c54;
+    color: #ffffff;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button.mtc-xt:not([aria-pressed="true"]):hover {
+      background: #f1f4f7;
+    }
+  }
+  .mtc-xt:focus-visible,
+  .mtc-key:focus-visible {
+    outline: 2px solid #232c54;
+    outline-offset: 2px;
+  }
+  .mtc-fams {
+    margin-top: 0.45rem;
+  }
+  .mtc-fam {
+    margin: 0 0.35rem;
+    padding-top: 0.3rem;
+    border-top: 1.25px solid var(--c);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--c);
+  }
+  .mtc-legend {
+    margin-top: 1.1rem;
+  }
+  .mtc-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.45rem;
+    margin: -0.2rem -0.45rem;
+    border: 0;
+    border-radius: 9999px;
+    background: none;
+    font: inherit;
+    font-size: 0.75rem;
+    color: #232c54;
+    cursor: pointer;
+    transition:
+      opacity var(--dur-hover) ease,
+      background-color var(--dur-hover) ease;
+  }
+  .mtc-key[aria-pressed="true"] {
+    background: #f1f4f7;
+    font-weight: 600;
+  }
+  .mtc-legend:has([aria-pressed="true"]) .mtc-key[aria-pressed="false"] {
+    opacity: 0.5;
+  }
+  .mtc-key-sym {
+    display: inline-flex;
+    color: var(--c);
+  }
+  .mtc-key-sym svg {
+    width: 26px;
+    height: 13px;
+  }
+  .mtc-key-bar {
+    width: 0.8rem;
+    height: 0.7rem;
+    border: 1.25px solid var(--c);
+  }
+  .prose-page .rfig .mtc-tnote,
+  .rfig .mtc-tnote {
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+  }
+  @media (max-width: 479px) {
+    .mtc-chart {
+      padding-left: 2.9rem;
+    }
+    .mtc-xt,
+    .mtc-fam {
+      font-size: 0.58rem;
+    }
+    .mtc-xt {
+      padding-inline: 0;
+    }
+    .mtc-fam {
+      margin: 0 0.15rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mtc-col,
+    .mtc-lines polyline,
+    .mtc-pt,
+    .mtc-pt svg,
+    .mtc-slot,
+    .mtc-bar,
+    .mtc-xt,
+    .mtc-key {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-mtc-view]").forEach((view) => {
+    const state: Record<string, string | null> = { arm: null, kind: null, cond: null };
+
+    const paint = () => {
+      view.querySelectorAll<HTMLElement>("[data-mark]").forEach((m) => {
+        const off = Object.entries(state).some(([k, v]) => v && m.dataset[k] && m.dataset[k] !== v);
+        m.classList.toggle("is-dim", off);
+      });
+      view.querySelectorAll<HTMLElement>("button[data-pick]").forEach((b) => {
+        const [k, v] = (b.dataset.pick ?? "").split(":");
+        b.setAttribute("aria-pressed", String(state[k] === v));
+      });
+      view.querySelectorAll<HTMLElement>("[data-col]").forEach((c) => c.classList.toggle("is-on", state.arm === c.dataset.col));
+    };
+
+    view.addEventListener("click", (e) => {
+      const el = (e.target as Element).closest<HTMLElement>("[data-pick]");
+      if (!el) return;
+      const [k, v] = (el.dataset.pick ?? "").split(":");
+      state[k] = state[k] === v ? null : v;
+      paint();
+    });
+    view.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      Object.keys(state).forEach((k) => (state[k] = null));
+      paint();
+    });
+
+    view.querySelectorAll<HTMLElement>("[data-mtc-measures]").forEach((panel) => {
+      const buttons = panel.querySelectorAll<HTMLButtonElement>("[data-measure-btn]");
+      const bodies = panel.querySelectorAll<HTMLElement>("[data-measure]");
+      buttons.forEach((button) =>
+        button.addEventListener("click", () => {
+          buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+          bodies.forEach((body) => (body.hidden = body.dataset.measure !== button.dataset.measureBtn));
+        }),
+      );
+    });
+  });
+</script>

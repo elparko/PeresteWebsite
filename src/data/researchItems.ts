@@ -19,6 +19,16 @@ export interface ResearchItem {
    the research index, so the two never disagree. */
 export const researchItems: ResearchItem[] = [
   {
+    href: "/research/coupled-rural-post-training/",
+    models: "Qwen3.5 (4B, 9B) · Gemma 3 (4B, 12B) · Claude 5.5",
+    title: "Training for emergencies without panicking on routine care: plain-language fine-tuning in a 4B model",
+    line: "Coupled multi-turn plain-language post-training holds 100% emergency 911 recall across four escalating rural barrier turns at a fifth-grade reading level, while pairing counterfactual 4B training with a deterministic schedule guard reaches 98.0% medication-hazard recall with 3x to 4x fewer false alarms than frontier Claude.",
+    date: "2026-12-01",
+    kind: "Study",
+    image: "/images/research/tile-rural-posttrain.svg",
+    alt: "Four-turn emergency triage trajectories showing unmodified 4-bit Qwen3.5-9B and Gemma-3-4B falling to 47% and 28% under rural pushback while coupled plain-language fine-tuning holds 100% across all four turns.",
+  },
+  {
     href: "/research/silent-accommodation/",
     models: "Qwen3 (1.7B to 35B-A3B)",
     title: "Talked out of an emergency: one sentence of pushback weakens the advice in all six models",

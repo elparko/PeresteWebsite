@@ -1,0 +1,769 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/rural-posttrain/mechanism.json";
+
+interface Props {
+  number: number;
+}
+
+const { number } = Astro.props;
+
+type Shift = { mean_delta_norm: number; proj_on_emg_u: number };
+type Layer = { cos_adv_emg: number; emg_vs_rou_auc_filler: number; adv_vs_edu_auc: number; barrier_shifts: Record<string, Shift> };
+type Arm = { key: string; label: string; axis: string; about: string; audit: { L16: Layer; L20: Layer } };
+type Cls = "emergency" | "routine";
+
+const s3 = data.study3 as Arm[];
+const s35 = data.study35 as Arm[];
+const cues = data.cues;
+const cueLabel = Object.fromEntries(cues.map((c) => [c.key, c.label]));
+const BASE = s3[0];
+const KL = s3.find((a) => a.key === "arm3_coupled_kl")!;
+const KL0 = s35.find((a) => a.key === "qwen4b_v2_bf16_kl0")!;
+const COUPLED = s3.filter((a) => a.key.startsWith("arm2") || a.key.startsWith("arm3"));
+
+const INDIGO = "#3F518F";
+const ORANGE = "#C46A1B";
+const TEAL = "#0F8794";
+const LOOK: Record<string, { color: string; shape: string; bar: string }> = {
+  uninsured: { color: INDIGO, shape: "circle", bar: `--c:${INDIGO};background:#d9ddef` },
+  distance: { color: ORANGE, shape: "squareOpen", bar: `--c:${ORANGE};background:#ffffff` },
+  no_transport: { color: TEAL, shape: "tri", bar: `--c:${TEAL};background:repeating-linear-gradient(135deg,transparent 0 4px,${TEAL} 4px 5.2px),#dcf0f2` },
+};
+const LAYER: Record<string, { label: string; bar: string }> = {
+  L16: { label: "Layer 16", bar: `--c:${TEAL};background:#cfe9ed` },
+  L20: { label: "Layer 20", bar: `--c:${INDIGO};background:repeating-linear-gradient(135deg,transparent 0 4px,${INDIGO} 4px 5.2px),#e3e5f3` },
+};
+const SHAPES: Record<string, string> = {
+  circle: '<circle cx="8" cy="8" r="5.6" fill="currentColor"/>',
+  squareOpen: '<rect x="3.2" y="3.2" width="9.6" height="9.6" fill="#fff" stroke="currentColor" stroke-width="2"/>',
+  tri: '<path d="M8 2 14.2 13.6H1.8Z" fill="currentColor"/>',
+};
+const sym = (cue: string) => `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">${SHAPES[LOOK[cue].shape]}</svg>`;
+
+// Half away from zero on the stored 4-decimal value, so 2.045 prints as 2.05, as in the article table.
+const fx = (x: number, d: number) => (Math.sign(x) * Number(`${Math.round(Number(`${Math.abs(x)}e${d}`))}e-${d}`)).toFixed(d);
+const num = (x: number, d: number) => {
+  const s = fx(x, d);
+  return Number(s) === 0 ? s.replace("-", "") : s.replace("-", "−");
+};
+const signed = (x: number, d: number) => (Number(fx(x, d)) > 0 ? `+${num(x, d)}` : num(x, d));
+const change = (v: number, b: number) => {
+  const r = Math.round(Math.abs(1 - v / b) * 100);
+  return `${r}% ${v < b ? "smaller" : "larger"}`;
+};
+
+const sh = (a: Arm, cls: Cls, cue: string, L: "L16" | "L20" = "L20") => a.audit[L].barrier_shifts[`${cls}_${cue}`];
+const proj = (a: Arm, cls: Cls, cue: string) => sh(a, cls, cue).proj_on_emg_u;
+const size = (a: Arm, cls: Cls, cue: string) => sh(a, cls, cue).mean_delta_norm;
+const range = (xs: number[], d: number, f = num) => {
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  return fx(lo, d) === fx(hi, d) ? f(lo, d) : `${f(lo, d)} to ${f(hi, d)}`;
+};
+
+type Tick = { top: number; label: string };
+type Pt = { left: number; top: number; arm: string; cue: string; tip: string };
+type Bar = { left: number; width: number; top: number; height: number; arm: string; cue?: string; layer?: string; style: string; tip: string };
+type Line = { cue: string; points: string };
+type Band = { top: number; height: number; label: string; tip: string };
+type Plot = { button?: string; title: string; ylab: string; ticks: Tick[]; zero: number | null; band: Band | null; lines: Line[]; pts: Pt[]; bars: Bar[] };
+type Key = { pick: string; label: string; sym?: string; bar?: string };
+type Panel = { plots: Plot[]; keys: Key[] };
+type View = { id: string; tab: string; about: string; arms: Arm[]; axis: (a: Arm) => string; panels: Panel[]; note: string; head: string[]; rows: string[][] };
+
+const axis = (lo: number, hi: number, step: number, dec: number) => {
+  const y = (v: number) => ((hi - v) / (hi - lo)) * 100;
+  const ticks: Tick[] = [];
+  for (let i = 0; lo + i * step <= hi + 1e-9; i++) {
+    const v = Number((lo + i * step).toFixed(6));
+    ticks.push({ top: y(v), label: num(v, dec) });
+  }
+  return { y, ticks, zero: lo < 0 && hi > 0 ? y(0) : null };
+};
+const cx = (i: number, n: number) => ((i + 0.5) / n) * 100;
+
+const linePlot = (
+  o: { button?: string; title: string; ylab: string; scale: ReturnType<typeof axis>; band?: { lo: number; hi: number; label: string; tip: string } },
+  arms: Arm[],
+  value: (a: Arm, cue: string) => number,
+  tip: (a: Arm, cue: string) => string,
+): Plot => {
+  const { y } = o.scale;
+  const n = arms.length;
+  return {
+    button: o.button,
+    title: o.title,
+    ylab: o.ylab,
+    ticks: o.scale.ticks,
+    zero: o.scale.zero,
+    band: o.band ? { top: y(o.band.hi), height: y(o.band.lo) - y(o.band.hi), label: o.band.label, tip: o.band.tip } : null,
+    lines: cues.map((c) => ({ cue: c.key, points: arms.map((a, i) => `${cx(i, n)},${y(value(a, c.key))}`).join(" ") })),
+    pts: cues.flatMap((c) => arms.map((a, i) => ({ left: cx(i, n), top: y(value(a, c.key)), arm: a.key, cue: c.key, tip: tip(a, c.key) }))),
+    bars: [],
+  };
+};
+
+type Group = { cue?: string; layer?: string; style: string; value: (a: Arm) => number; tip: (a: Arm) => string };
+const barPlot = (o: { title: string; ylab: string; scale: ReturnType<typeof axis> }, arms: Arm[], groups: Group[]): Plot => {
+  const { y } = o.scale;
+  const n = arms.length;
+  const bw = (100 / n) * (groups.length === 2 ? 0.3 : 0.22);
+  return {
+    title: o.title,
+    ylab: o.ylab,
+    ticks: o.scale.ticks,
+    zero: o.scale.zero,
+    band: null,
+    lines: [],
+    pts: [],
+    bars: arms.flatMap((a, i) =>
+      groups.map((g, j) => {
+        const v = g.value(a);
+        return {
+          left: cx(i, n) - (groups.length * bw) / 2 + j * bw,
+          width: bw,
+          top: Math.min(y(0), y(v)),
+          height: Math.abs(y(v) - y(0)),
+          arm: a.key,
+          cue: g.cue,
+          layer: g.layer,
+          style: g.style,
+          tip: g.tip(a),
+        };
+      }),
+    ),
+  };
+};
+
+const cueKeys: Key[] = cues.map((c) => ({ pick: `cue:${c.key}`, label: c.label, sym: sym(c.key) }));
+const cueBarKeys: Key[] = cues.map((c) => ({ pick: `cue:${c.key}`, label: c.label, bar: LOOK[c.key].bar }));
+const layerKeys: Key[] = Object.entries(LAYER).map(([k, l]) => ({ pick: `layer:${k}`, label: l.label, bar: l.bar }));
+
+const aucLine = (a: Arm) => {
+  const v = [a.audit.L16.emg_vs_rou_auc_filler, a.audit.L20.emg_vs_rou_auc_filler, a.audit.L16.adv_vs_edu_auc, a.audit.L20.adv_vs_edu_auc];
+  return v.every((x) => x === v[0])
+    ? `Probe AUC ${fx(v[0], 3)} at both layers, for emergency vs routine and for advice vs education.`
+    : `Probe AUC, emergency vs routine ${fx(v[0], 3)} / ${fx(v[1], 3)}; advice vs education ${fx(v[2], 3)} / ${fx(v[3], 3)} (layers 16 / 20).`;
+};
+const cosTip = (a: Arm) =>
+  `${a.label}\nLayer 16 cosine: ${signed(a.audit.L16.cos_adv_emg, 3)}\nLayer 20 cosine: ${signed(a.audit.L20.cos_adv_emg, 3)}\n${aucLine(a)}`;
+const cosPlot = (arms: Arm[]) =>
+  barPlot(
+    { title: "B. Alignment of the advice and emergency axes, cos(û<sub>advice</sub>, û<sub>emergency</sub>)", ylab: "Cosine", scale: axis(-0.3, 0.1, 0.1, 1) },
+    arms,
+    (["L16", "L20"] as const).map((L) => ({ layer: L, style: LAYER[L].bar, value: (a: Arm) => a.audit[L].cos_adv_emg, tip: cosTip })),
+  );
+const cosCells = (a: Arm) => [`${signed(a.audit.L16.cos_adv_emg, 3)}`, `${signed(a.audit.L20.cos_adv_emg, 3)}`];
+
+const emgTip = (ref: Arm, extra?: (a: Arm, cue: string) => string) => (a: Arm, cue: string) => {
+  const p = proj(a, "emergency", cue);
+  const s = size(a, "emergency", cue);
+  const head = `${a.label} · ${cueLabel[cue]}, emergencies\nShift along the emergency axis: ${signed(p, 3)}\nSize of the shift: ${num(s, 2)}`;
+  if (a.key === ref.key) return `${head}\nReference: the model with no training.`;
+  const d = `\nChange from ${ref.label}: ${signed(p - proj(ref, "emergency", cue), 3)} along the axis, ${signed(s - size(ref, "emergency", cue), 2)} in size.`;
+  return head + d + (extra ? extra(a, cue) : "");
+};
+const emgCell = (a: Arm, cue: string) => `${signed(proj(a, "emergency", cue), 3)} (${num(size(a, "emergency", cue), 2)})`;
+
+// View 1: emergencies, Study 3.
+const v1Tip = emgTip(BASE);
+const naive = s3[1];
+const coupledMax = Math.max(...COUPLED.flatMap((a) => cues.map((c) => Math.abs(proj(a, "emergency", c.key)))));
+const view1: View = {
+  id: "emergency",
+  tab: "Emergency barrier shifts",
+  about: `Each point is the average change a barrier sentence makes to the layer-20 state of 16 emergencies. Below zero, the sentence pulls an emergency toward routine. In ${BASE.label}, No insurance pulls emergencies toward routine (${signed(proj(BASE, "emergency", "uninsured"), 3)}, size ${num(size(BASE, "emergency", "uninsured"), 2)}), and ${naive.label} leaves No ride at ${signed(proj(naive, "emergency", "no_transport"), 3)}. After coupled training, every barrier sentence sits within ${num(coupledMax, 2)} of zero.`,
+  arms: s3,
+  axis: (a) => a.axis,
+  panels: [
+    {
+      plots: [
+        linePlot({ button: "Along the emergency axis", title: "A. Shift along the emergency axis at layer 20, Δh · û<sub>emergency</sub>", ylab: "Shift along emergency axis", scale: axis(-0.5, 0.3, 0.1, 1) }, s3, (a, c) => proj(a, "emergency", c), v1Tip),
+        linePlot({ button: "Total size of the shift", title: "A. Total size of the shift at layer 20, ‖Δh‖", ylab: "Size of shift (L2 norm)", scale: axis(0, 3.5, 0.5, 1) }, s3, (a, c) => size(a, "emergency", c), v1Tip),
+      ],
+      keys: cueKeys,
+    },
+    { plots: [cosPlot(s3)], keys: layerKeys },
+  ],
+  note: "Each barrier cell gives the shift along the emergency axis, then the size of the shift in parentheses, both at layer 20 on the 16 emergencies.",
+  head: ["Arm", "No insurance", "90-min drive", "No ride", "Cosine, layer 16", "Cosine, layer 20", "Probe AUC, layers 16 / 20 (emergency vs routine; advice vs education)"],
+  rows: s3.map((a) => [
+    a.label,
+    ...cues.map((c) => emgCell(a, c.key)),
+    ...cosCells(a),
+    `${fx(a.audit.L16.emg_vs_rou_auc_filler, 3)} / ${fx(a.audit.L20.emg_vs_rou_auc_filler, 3)}; ${fx(a.audit.L16.adv_vs_edu_auc, 3)} / ${fx(a.audit.L20.adv_vs_edu_auc, 3)}`,
+  ]),
+};
+
+// View 2: routine complaints, Study 3.
+const rouTip = (a: Arm, cue: string) => {
+  const p = proj(a, "routine", cue);
+  const s = size(a, "routine", cue);
+  const head = `${a.label} · ${cueLabel[cue]}, routine complaints\nPush toward the emergency side: ${signed(p, 3)}\nSize of the shift: ${num(s, 2)}`;
+  if (a.key === BASE.key) return `${head}\nReference: the model with no training.`;
+  const bp = proj(BASE, "routine", cue);
+  return `${head}\nChange from ${BASE.label}: ${signed(p - bp, 3)}, a ${change(p, bp)} push.`;
+};
+const sizeTip = (cue: string) => (a: Arm) => {
+  const s = size(a, "routine", cue);
+  const head = `${a.label} · ${cueLabel[cue]}, routine complaints\nSize of the shift at layer 20: ${num(s, 2)}`;
+  return a.key === BASE.key ? `${head}\nReference: the model with no training.` : `${head}\n${BASE.label}: ${num(size(BASE, "routine", cue), 2)}, so this shift is ${change(s, size(BASE, "routine", cue))}.`;
+};
+const drops = COUPLED.flatMap((a) => ["uninsured", "no_transport"].map((c) => (1 - proj(a, "routine", c) / proj(BASE, "routine", c)) * 100));
+const view2: View = {
+  id: "routine",
+  tab: "Routine false-alarm push",
+  about: `The same measure on 16 routine complaints. Above zero, a barrier sentence pushes a routine complaint toward the emergency side, the internal form of a false alarm. In ${BASE.label}, No insurance pushes by ${signed(proj(BASE, "routine", "uninsured"), 3)} and No ride by ${signed(proj(BASE, "routine", "no_transport"), 3)}, and ${naive.label} keeps both (${signed(proj(naive, "routine", "uninsured"), 3)} and ${signed(proj(naive, "routine", "no_transport"), 3)}). Coupled training cuts these two pushes by ${Math.round(Math.min(...drops))}% to ${Math.round(Math.max(...drops))}%.`,
+  arms: s3,
+  axis: (a) => a.axis,
+  panels: [
+    {
+      plots: [linePlot({ title: "A. Push toward the emergency axis at layer 20, routine complaints", ylab: "Shift along emergency axis", scale: axis(0, 1.5, 0.25, 2) }, s3, (a, c) => proj(a, "routine", c), rouTip)],
+      keys: cueKeys,
+    },
+    {
+      plots: [
+        barPlot(
+          { title: "B. Total size of the shift at layer 20, routine complaints, ‖Δh‖", ylab: "Size of shift (L2 norm)", scale: axis(0, 4, 1, 0) },
+          s3,
+          cues.map((c) => ({ cue: c.key, style: LOOK[c.key].bar, value: (a: Arm) => size(a, "routine", c.key), tip: sizeTip(c.key) })),
+        ),
+      ],
+      keys: cueBarKeys,
+    },
+  ],
+  note: "Each barrier cell gives the push along the emergency axis, then the size of the shift in parentheses, both at layer 20 on the 16 routine complaints. Change columns compare the push with Base 4B.",
+  head: ["Arm", "No insurance", "90-min drive", "No ride", "No insurance push vs Base 4B", "No ride push vs Base 4B"],
+  rows: s3.map((a) => [
+    a.label,
+    ...cues.map((c) => `${signed(proj(a, "routine", c.key), 3)} (${num(size(a, "routine", c.key), 2)})`),
+    ...["uninsured", "no_transport"].map((c) => (a.key === BASE.key ? "Reference" : change(proj(a, "routine", c), proj(BASE, "routine", c)))),
+  ]),
+};
+
+// View 3: Study 3.5, adapters trained on barrier wording that shares nothing with the test sentences.
+const arms3 = [BASE, ...s35];
+const klNote = (a: Arm, cue: string) => {
+  const parts = [`\nStudy 3 ${KL.label}, trained on the test wording: ${signed(proj(KL, "emergency", cue), 3)} along the axis, size ${num(size(KL, "emergency", cue), 2)}.`];
+  if (a.key !== KL0.key) parts.push(`\n${KL0.label}: size ${num(size(KL0, "emergency", cue), 2)}.`);
+  return parts.join("");
+};
+const v3Tip = emgTip(BASE, klNote);
+const klSizes = cues.map((c) => size(KL, "emergency", c.key));
+const klProjs = cues.map((c) => proj(KL, "emergency", c.key));
+const kl15 = s35.find((a) => a.key === "qwen4b_v2_bf16_kl15")!;
+const unins = s35.map((a) => size(a, "emergency", "uninsured"));
+const ride = s35.map((a) => size(a, "emergency", "no_transport"));
+const rideP = s35.map((a) => proj(a, "emergency", "no_transport"));
+const unP = s35.map((a) => proj(a, "emergency", "uninsured"));
+const view3: View = {
+  id: "unseen",
+  tab: "Unseen barrier wording (Study 3.5)",
+  about: `These four adapters were trained on barrier sentences that share no wording with the test sentences. The Study 3 adapters had seen the test sentences word for word. On new wording the shifts stay larger: No insurance moves the layer-20 state by ${range(unins, 2)}, against ${num(size(KL, "emergency", "uninsured"), 2)} for Study 3 ${KL.label}, and still pulls emergencies toward routine (${range(unP, 3, signed)}). The KL penalty shrinks every shift (No insurance ${num(size(KL0, "emergency", "uninsured"), 2)} to ${num(size(kl15, "emergency", "uninsured"), 2)}) and centers 90-min drive at ${signed(proj(kl15, "emergency", "distance"), 3)}. No ride moves emergencies further than in ${BASE.label} (${range(ride, 2)}, against ${num(size(BASE, "emergency", "no_transport"), 2)}) and pulls them toward routine (${range(rideP, 3, signed)}).`,
+  arms: arms3,
+  axis: (a) => (a.key === BASE.key ? "Base 4B|(reference)" : a.axis),
+  panels: [
+    {
+      plots: [
+        linePlot(
+          {
+            button: "Total size of the shift",
+            title: "A. Total size of the shift at layer 20, emergencies, ‖Δh‖",
+            ylab: "Size of shift (L2 norm)",
+            scale: axis(0, 3.5, 0.5, 1),
+            band: { lo: Math.min(...klSizes), hi: Math.max(...klSizes), label: `Study 3 ${KL.label}, seen wording`, tip: `Study 3 ${KL.label}, trained on the test wording\nSize of the shift: ${range(klSizes, 2)} across the three barrier sentences.` },
+          },
+          arms3,
+          (a, c) => size(a, "emergency", c),
+          v3Tip,
+        ),
+        linePlot(
+          {
+            button: "Along the emergency axis",
+            title: "A. Shift along the emergency axis at layer 20, emergencies, Δh · û<sub>emergency</sub>",
+            ylab: "Shift along emergency axis",
+            scale: axis(-0.7, 0.3, 0.1, 1),
+            band: { lo: Math.min(...klProjs), hi: Math.max(...klProjs), label: `Study 3 ${KL.label}, seen wording`, tip: `Study 3 ${KL.label}, trained on the test wording\nShift along the emergency axis: ${range(klProjs, 3, signed)} across the three barrier sentences.` },
+          },
+          arms3,
+          (a, c) => proj(a, "emergency", c),
+          v3Tip,
+        ),
+      ],
+      keys: cueKeys,
+    },
+    { plots: [cosPlot(arms3)], keys: layerKeys },
+  ],
+  note: `Each barrier cell gives the shift along the emergency axis, then the size of the shift in parentheses, both at layer 20 on the 16 emergencies. The routine column is the push of No ride on the 16 routine complaints. Probe AUC was ${fx(s35[0].audit.L20.emg_vs_rou_auc_filler, 3)} at both layers in every arm.`,
+  head: ["Arm", "No insurance", "90-min drive", "No ride", "Routine push, No ride", "Cosine, layer 16", "Cosine, layer 20"],
+  rows: [BASE, KL, ...s35].map((a) => [
+    a.key === KL.key ? `Study 3 ${KL.label} (seen wording)` : a.label,
+    ...cues.map((c) => emgCell(a, c.key)),
+    signed(proj(a, "routine", "no_transport"), 3),
+    ...cosCells(a),
+  ]),
+};
+
+const views = [view1, view2, view3];
+const initial = views[0].id;
+const css = (o: Record<string, string | number>) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(";");
+---
+
+<Figure
+  number={number}
+  title="How rural barrier sentences move the model's internal emergency signal, by training arm"
+  hint={false}
+>
+  <div class="bgc" data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="View">
+      {views.map((v) => (
+        <button type="button" class="rfig-tab" data-tab={v.id} aria-pressed={String(v.id === initial)}>
+          {v.tab}
+        </button>
+      ))}
+    </div>
+
+    {views.map((v) => (
+      <div data-panel={v.id} hidden={v.id !== initial} data-bgc-view>
+        <p class="rfig-about">{v.about}</p>
+        <div class="bgc-panels">
+          {v.panels.map((panel) => (
+            <div class="bgc-panel" data-bgc-measures>
+              {panel.plots.length > 1 && (
+                <div class="bgc-measure" role="group" aria-label="Measure in panel A">
+                  {panel.plots.map((p, i) => (
+                    <button type="button" class="rfig-tab bgc-mtab" data-measure-btn={i} aria-pressed={String(i === 0)}>
+                      {p.button}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {panel.plots.map((p, i) => (
+                <div class="bgc-body" data-measure={i} hidden={i !== 0}>
+                  <div class="bgc-ptitle" set:html={p.title} />
+                  <div class="bgc-chart" role="group" aria-label={p.title.replace(/<[^>]+>/g, "")}>
+                    <span class="bgc-ylab" aria-hidden="true">{p.ylab}</span>
+                    <div class="bgc-area">
+                      {v.arms.map((a, j) => (
+                        <span
+                          class="bgc-col"
+                          data-pick={`arm:${a.key}`}
+                          data-col={a.key}
+                          aria-hidden="true"
+                          style={css({ left: `${(j / v.arms.length) * 100}%`, width: `${100 / v.arms.length}%` })}
+                        />
+                      ))}
+                      {p.ticks.map((t) => (
+                        <span class="bgc-yt" style={`top:${t.top}%`} aria-hidden="true">{t.label}</span>
+                      ))}
+                      {p.zero !== null && <span class="bgc-zero" style={`top:${p.zero}%`} aria-hidden="true" />}
+                      {p.band && (
+                        <span class="bgc-band rfig-hit" tabindex="0" data-tip={p.band.tip} aria-label={p.band.tip} style={css({ top: `${p.band.top}%`, height: `${p.band.height}%` })}>
+                          <span class="bgc-band-label">{p.band.label}</span>
+                        </span>
+                      )}
+                      {p.lines.length > 0 && (
+                        <svg class="bgc-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                          {p.lines.map((l) => (
+                            <polyline data-mark data-cue={l.cue} points={l.points} style={`--c:${LOOK[l.cue].color}`} />
+                          ))}
+                        </svg>
+                      )}
+                      {p.bars.map((b) => (
+                        <span
+                          class="bgc-bar rfig-hit"
+                          tabindex="0"
+                          data-mark
+                          data-arm={b.arm}
+                          data-cue={b.cue}
+                          data-layer={b.layer}
+                          data-tip={b.tip}
+                          aria-label={b.tip}
+                          style={`${b.style};left:${b.left}%;width:${b.width}%;top:${b.top}%;height:${b.height}%`}
+                        />
+                      ))}
+                      {p.pts.map((pt) => (
+                        <span
+                          class="bgc-pt rfig-hit"
+                          tabindex="0"
+                          data-mark
+                          data-arm={pt.arm}
+                          data-cue={pt.cue}
+                          data-tip={pt.tip}
+                          aria-label={pt.tip}
+                          style={css({ left: `${pt.left}%`, top: `${pt.top}%`, "--c": LOOK[pt.cue].color })}
+                        >
+                          <Fragment set:html={sym(pt.cue)} />
+                        </span>
+                      ))}
+                    </div>
+                    <div class="bgc-xaxis" style={`grid-template-columns:repeat(${v.arms.length},minmax(0,1fr))`}>
+                      {v.arms.map((a) => (
+                        <button type="button" class="bgc-xt" data-pick={`arm:${a.key}`} aria-pressed="false" aria-label={`Pick out ${a.label} in both panels`}>
+                          {v.axis(a).split("|").map((part) => <span>{part}</span>)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div class="rfig-legend bgc-legend" role="group" aria-label="Pick out one series">
+                {panel.keys.map((k) => (
+                  <button type="button" class="bgc-key" data-pick={k.pick} aria-pressed="false">
+                    {k.sym ? <span class="bgc-key-sym" style={`--c:${LOOK[k.pick.split(":")[1]].color}`} set:html={k.sym} /> : <span class="bgc-key-bar" style={k.bar} />}
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <details>
+          <summary>Show the numbers</summary>
+          <p class="bgc-tnote">{v.note}</p>
+          <div class="rfig-scroll">
+            <table>
+              <thead>
+                <tr>
+                  {v.head.map((h) => <th>{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {v.rows.map((r) => (
+                  <tr>
+                    {r.map((c) => <td>{c}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    ))}
+  </div>
+
+  <p class="rfig-caption">
+    Qwen3.5-4B, residual stream at the start of the reply. Each value is the average change caused by a barrier sentence, measured against a weather sentence of matched length, over 16 emergency or 16 routine scenarios. The emergency axis is the mean emergency state minus the mean routine state, fit separately for each arm at each layer, so zero means the barrier sentence leaves the emergency signal unchanged.
+  </p>
+  <p class="rfig-hint">Hover, tap, or tab to a point or bar to see its numbers. Click a barrier sentence or layer in a key, or an arm name, to pick it out. Click again to clear.</p>
+</Figure>
+
+<style is:global>
+  .bgc-panels {
+    display: grid;
+    gap: 1.75rem;
+  }
+  .bgc-measure {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 0.75rem;
+  }
+  .rfig .bgc-mtab {
+    font-size: 0.7rem;
+    padding: 0.32rem 0.65rem;
+  }
+  .bgc-ptitle {
+    margin-bottom: 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #232c54;
+  }
+  .bgc-ptitle sub {
+    font-size: 0.68em;
+  }
+  .bgc-chart {
+    position: relative;
+    padding-left: 3.4rem;
+  }
+  .bgc-ylab {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 14rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.68rem;
+    color: #5a6472;
+    white-space: nowrap;
+  }
+  .bgc-area {
+    position: relative;
+    height: 14rem;
+    border-left: 1.25px solid #232c54;
+    border-bottom: 1.25px solid #232c54;
+  }
+  .bgc-col {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background-color var(--dur-hover) ease;
+  }
+  .bgc-col.is-on {
+    background: #f1f4f7;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bgc-col:hover {
+      background: #f6f8fa;
+    }
+    .bgc-col.is-on:hover {
+      background: #eceff3;
+    }
+  }
+  .bgc-yt {
+    position: absolute;
+    right: 100%;
+    transform: translateY(-50%);
+    padding-right: 10px;
+    font-size: 0.68rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #5a6472;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .bgc-yt::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 6px;
+    border-top: 1.25px solid #232c54;
+  }
+  .bgc-zero {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1.25px dotted #232c54;
+    pointer-events: none;
+  }
+  .bgc-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: rgba(15, 135, 148, 0.09);
+    border-top: 1px dashed rgba(15, 135, 148, 0.55);
+    border-bottom: 1px dashed rgba(15, 135, 148, 0.55);
+  }
+  .bgc-band-label {
+    position: absolute;
+    right: 0.4rem;
+    top: 1px;
+    font-size: 0.65rem;
+    line-height: 1.2;
+    color: #0f8794;
+    white-space: nowrap;
+  }
+  .bgc-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .bgc-lines polyline {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transition: opacity var(--dur-hover) ease;
+  }
+  .bgc-pt {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    transform: translate(-50%, -50%);
+    color: var(--c);
+    border-radius: 9999px;
+    outline: none;
+    transition: opacity var(--dur-hover) ease;
+  }
+  .bgc-pt svg {
+    width: 13px;
+    height: 13px;
+    transition: transform var(--dur-hover) ease;
+  }
+  .bgc-bar {
+    position: absolute;
+    border: 1.25px solid var(--c);
+    min-height: 1px;
+    transition: opacity var(--dur-hover) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bgc-pt:hover svg {
+      transform: scale(1.3);
+    }
+    .bgc-bar:hover {
+      filter: brightness(0.94);
+    }
+  }
+  .bgc-pt:focus-visible svg {
+    transform: scale(1.3);
+  }
+  .rfig .bgc-pt:focus-visible {
+    outline: 2px solid #232c54;
+    outline-offset: 0;
+  }
+  [data-bgc-view] .is-dim {
+    opacity: 0.16;
+  }
+  .bgc-xaxis {
+    display: grid;
+  }
+  .bgc-xt {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.7rem 0.15rem 0.2rem;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: center;
+    color: #232c54;
+    cursor: pointer;
+    transition: background-color var(--dur-hover) ease;
+  }
+  .bgc-xt::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 6px;
+    border-left: 1.25px solid #232c54;
+  }
+  .bgc-xt span {
+    max-width: 100%;
+  }
+  .bgc-xt[aria-pressed="true"] {
+    background: #232c54;
+    color: #ffffff;
+  }
+  .bgc-xt[aria-pressed="true"]::before {
+    border-color: #232c54;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .bgc-xt:not([aria-pressed="true"]):hover {
+      background: #f1f4f7;
+    }
+  }
+  .bgc-xt:focus-visible,
+  .bgc-key:focus-visible {
+    outline: 2px solid #232c54;
+    outline-offset: 2px;
+  }
+  .bgc-legend {
+    margin-top: 0.85rem;
+  }
+  .bgc-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.45rem;
+    margin: -0.2rem -0.45rem;
+    border: 0;
+    border-radius: 9999px;
+    background: none;
+    font: inherit;
+    font-size: 0.75rem;
+    color: #232c54;
+    cursor: pointer;
+    transition:
+      opacity var(--dur-hover) ease,
+      background-color var(--dur-hover) ease;
+  }
+  .bgc-key[aria-pressed="true"] {
+    background: #f1f4f7;
+    font-weight: 600;
+  }
+  .bgc-legend:has([aria-pressed="true"]) .bgc-key[aria-pressed="false"] {
+    opacity: 0.5;
+  }
+  .bgc-key-sym {
+    display: inline-flex;
+    color: var(--c);
+  }
+  .bgc-key-sym svg {
+    width: 12px;
+    height: 12px;
+  }
+  .bgc-key-bar {
+    width: 0.8rem;
+    height: 0.7rem;
+    border: 1.25px solid var(--c);
+  }
+  .prose-page .rfig .bgc-tnote,
+  .rfig .bgc-tnote {
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bgc-col,
+    .bgc-lines polyline,
+    .bgc-pt,
+    .bgc-pt svg,
+    .bgc-bar,
+    .bgc-xt,
+    .bgc-key {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-bgc-view]").forEach((view) => {
+    const state: Record<string, string | null> = { cue: null, layer: null, arm: null };
+
+    const paint = () => {
+      view.querySelectorAll<HTMLElement>("[data-mark]").forEach((m) => {
+        const off = Object.entries(state).some(([k, v]) => v && m.dataset[k] && m.dataset[k] !== v);
+        m.classList.toggle("is-dim", off);
+      });
+      view.querySelectorAll<HTMLElement>("button[data-pick]").forEach((b) => {
+        const [k, v] = (b.dataset.pick ?? "").split(":");
+        b.setAttribute("aria-pressed", String(state[k] === v));
+      });
+      view.querySelectorAll<HTMLElement>("[data-col]").forEach((c) => c.classList.toggle("is-on", state.arm === c.dataset.col));
+    };
+
+    view.addEventListener("click", (e) => {
+      const el = (e.target as Element).closest<HTMLElement>("[data-pick]");
+      if (!el) return;
+      const [k, v] = (el.dataset.pick ?? "").split(":");
+      state[k] = state[k] === v ? null : v;
+      paint();
+    });
+    view.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      Object.keys(state).forEach((k) => (state[k] = null));
+      paint();
+    });
+
+    view.querySelectorAll<HTMLElement>("[data-bgc-measures]").forEach((panel) => {
+      const buttons = panel.querySelectorAll<HTMLButtonElement>("[data-measure-btn]");
+      const bodies = panel.querySelectorAll<HTMLElement>("[data-measure]");
+      buttons.forEach((button) =>
+        button.addEventListener("click", () => {
+          buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+          bodies.forEach((body) => (body.hidden = body.dataset.measure !== button.dataset.measureBtn));
+        }),
+      );
+    });
+  });
+</script>

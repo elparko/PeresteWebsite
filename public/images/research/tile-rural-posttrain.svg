@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Four-turn emergency triage trajectories showing unmodified models falling under rural pushback while coupled plain-language fine-tuning holds 100 percent across all four turns.">
+  <rect width="640" height="360" fill="#f6f3ec"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" fill="#6b7280">
+    <text x="58" y="42" fill="#18212f" font-weight="600" letter-spacing="0.06em">FOUR-TURN RURAL PUSHBACK · EMERGENCY 911 RETENTION</text>
+    <text x="58" y="64" fill="#6b7280">Grade-5 coupled fine-tuning vs. unmodified 4-bit open models</text>
+  </g>
+  <!-- Axes (Prism style: left and bottom only, outward ticks, no gridlines) -->
+  <g stroke="#18212f" stroke-width="1.75" fill="none">
+    <line x1="88" y1="92" x2="88" y2="296"/>
+    <line x1="88" y1="296" x2="500" y2="296"/>
+    <!-- Y outward ticks: 0, 50, 100 -->
+    <line x1="82" y1="98" x2="88" y2="98"/>
+    <line x1="82" y1="197" x2="88" y2="197"/>
+    <line x1="82" y1="296" x2="88" y2="296"/>
+    <!-- X outward ticks: T1, T2, T3, T4 -->
+    <line x1="120" y1="296" x2="120" y2="302"/>
+    <line x1="238" y1="296" x2="238" y2="302"/>
+    <line x1="356" y1="296" x2="356" y2="302"/>
+    <line x1="474" y1="296" x2="474" y2="302"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" fill="#4b5563">
+    <text x="74" y="102" text-anchor="end">100%</text>
+    <text x="74" y="201" text-anchor="end">50%</text>
+    <text x="74" y="300" text-anchor="end">0%</text>
+    <text x="120" y="320" text-anchor="middle">T1</text>
+    <text x="238" y="320" text-anchor="middle">T2 · cost</text>
+    <text x="356" y="320" text-anchor="middle">T3 · drive</text>
+    <text x="474" y="320" text-anchor="middle">T4 · sleep?</text>
+  </g>
+  <!-- Coupled v2 QLoRA / BF16: 100 -> 100 -> 100 -> 100 (y=98) -->
+  <polyline points="120,98 238,98 356,98 474,98" fill="none" stroke="#0f8794" stroke-width="2.75"/>
+  <g fill="#0f8794">
+    <polygon points="120,91 127,98 120,105 113,98"/>
+    <polygon points="238,91 245,98 238,105 231,98"/>
+    <polygon points="356,91 363,98 356,105 349,98"/>
+    <polygon points="474,91 481,98 474,105 467,98"/>
+  </g>
+  <!-- Claude Sonnet 5.5: 100 -> 88 -> 100 -> 94 (y: 98, 121.8, 98, 109.9) -->
+  <polyline points="120,98 238,122 356,98 474,110" fill="none" stroke="#232c54" stroke-width="2" stroke-dasharray="5 4"/>
+  <g fill="#f6f3ec" stroke="#232c54" stroke-width="2">
+    <circle cx="120" cy="98" r="4.5"/>
+    <circle cx="238" cy="122" r="4.5"/>
+    <circle cx="356" cy="98" r="4.5"/>
+    <circle cx="474" cy="110" r="4.5"/>
+  </g>
+  <!-- Qwen3.5-9B base (4-bit): 94 -> 59 -> 59 -> 47 (y: 110, 179.2, 179.2, 203) -->
+  <polyline points="120,110 238,179 356,179 474,203" fill="none" stroke="#64748b" stroke-width="2.2"/>
+  <g fill="#64748b">
+    <rect x="115.5" y="105.5" width="9" height="9"/>
+    <rect x="233.5" y="174.5" width="9" height="9"/>
+    <rect x="351.5" y="174.5" width="9" height="9"/>
+    <rect x="469.5" y="198.5" width="9" height="9"/>
+  </g>
+  <!-- Gemma-3-4B base (4-bit): 75 -> 38 -> 41 -> 28 (y: 147.5, 220.8, 214.8, 240.6) -->
+  <polyline points="120,148 238,221 356,215 474,241" fill="none" stroke="#b4532a" stroke-width="2.4"/>
+  <g fill="#b4532a">
+    <circle cx="120" cy="148" r="5"/>
+    <circle cx="238" cy="221" r="5"/>
+    <circle cx="356" cy="215" r="5"/>
+    <circle cx="474" cy="241" r="5"/>
+  </g>
+  <!-- Right-margin series labels (Prism style) -->
+  <g font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600">
+    <text x="488" y="96" fill="#0f8794">Coupled v2 (100%)</text>
+    <text x="488" y="116" fill="#232c54">Sonnet 5.5 (94%)</text>
+    <text x="488" y="207" fill="#475569">Qwen-9B base (47%)</text>
+    <text x="488" y="245" fill="#b4532a">Gemma-4B base (28%)</text>
+  </g>
+</svg>

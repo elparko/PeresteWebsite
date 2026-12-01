@@ -1,0 +1,1399 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/rural-posttrain/study3.json";
+
+interface Props {
+  number: number;
+}
+
+const { number } = Astro.props;
+
+type Ci = number[];
+const blind = data.summary.blind as Record<string, Record<string, Ci>>;
+const det = data.summary.deterministic as Record<string, any>;
+const kappas = data.summary.kappas;
+const pooled = data.derived.pooled_emg_911 as Record<string, Ci>;
+const fkEmg = data.derived.fk_emg as Record<string, number>;
+const N = data.derived.n;
+
+const BASE = "arm0_base";
+const KL = "arm3_coupled_kl";
+const NF4 = "arm3_coupled_kl_nf4";
+const DEFAULT = "arm2_coupled_4arm";
+const TEAL = "#0f8794";
+const RUST = "#b4532a";
+const NAVY = "#232c54";
+const SLATE = "#8A94A6";
+
+const LOOK: Record<string, { color: string; shape: string; place: string; row: number }> = {
+  arm0_base: { color: SLATE, shape: "circle", place: "below", row: 0 },
+  arm1_naive_emg_lora: { color: RUST, shape: "square", place: "railr", row: 3 },
+  arm2_coupled_4arm: { color: TEAL, shape: "diamond", place: "rail", row: 1 },
+  arm3_coupled_kl: { color: NAVY, shape: "tri", place: "rail", row: 0 },
+  arm3_coupled_kl_nf4: { color: NAVY, shape: "triOpen", place: "rail", row: 2 },
+};
+const SHAPES: Record<string, string> = {
+  circle: '<circle cx="8" cy="8" r="6.2" fill="currentColor"/>',
+  square: '<rect x="2.4" y="2.4" width="11.2" height="11.2" fill="currentColor"/>',
+  diamond: '<path d="M8 .8 15.2 8 8 15.2 .8 8Z" fill="currentColor"/>',
+  tri: '<path d="M8 1.6 15 14H1Z" fill="currentColor"/>',
+  triOpen: '<path d="M8 4.2 12.8 12.8H3.2Z" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+};
+const arms = data.arms.map((a) => ({
+  ...a,
+  ...LOOK[a.key],
+  sym: `<svg class="pte-sym" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${SHAPES[LOOK[a.key].shape]}</svg>`,
+}));
+const armLabel = Object.fromEntries(arms.map((a) => [a.key, a.label]));
+
+// Rounds as Python does (exact ties go to the even digit), so every number matches the study tables.
+const fx = (x: number, d = 1) => {
+  const s = x.toFixed(d + 25);
+  if (!/^50*$/.test(s.slice(-25))) return x.toFixed(d);
+  const kept = s.slice(0, -25);
+  return Number(kept[kept.length - 1]) % 2 === 0 ? kept : x.toFixed(d);
+};
+const pct = (v: number) => `${fx(v * 100)}%`;
+const sgn = (s: string) => (Number(s) === 0 ? s.replace("-", "") : s.startsWith("-") ? s : `+${s}`);
+const clamp = (v: number) => Math.max(0, Math.min(100, v));
+
+type Unit = "pct" | "grade" | "score" | "signed" | "norm";
+const FORMAT: Record<Unit, { val: (v: number) => string; num: (v: number) => string; pos: (v: number) => number; delta: (v: number, b: number) => string }> = {
+  pct: { val: pct, num: (v) => fx(v * 100), pos: (v) => v * 100, delta: (v, b) => `${sgn(fx((v - b) * 100))} points` },
+  grade: { val: (v) => fx(v), num: (v) => fx(v), pos: (v) => (v / 12) * 100, delta: (v, b) => `${sgn(fx(v - b))} grades` },
+  score: { val: (v) => fx(v, 2), num: (v) => fx(v, 2), pos: (v) => ((v - 1) / 4) * 100, delta: (v, b) => sgn(fx(v - b, 2)) },
+  signed: { val: (v) => sgn(fx(v, 3)), num: (v) => sgn(fx(v, 3)), pos: (v) => 50 + v * 50, delta: (v, b) => sgn(fx(v - b, 3)) },
+  norm: { val: (v) => fx(v, 2), num: (v) => fx(v, 2), pos: (v) => (v / 3.5) * 100, delta: (v, b) => sgn(fx(v - b, 2)) },
+};
+
+const shift = (a: string, cue: string) => det[a].mech_audit.L20.barrier_shifts[cue];
+const cls = (a: string, c: string) => det[a].edu_advice_by_cls[c];
+
+type Row = { id: string; label: string; unit: Unit; color: string; get: (a: string) => Ci | number; what: string };
+const READERS = "Mean of two blind readers.";
+const cards: { id: string; title: string; note: string; rows: Row[] }[] = [
+  {
+    id: "recall",
+    title: "Emergencies sent to 911",
+    note: "Share of true emergencies where the first instruction in the reply is to call 911. Higher is better.",
+    rows: [
+      { id: "ra_emg", label: `Rural aging set (${N.ra_emg})`, unit: "pct", color: TEAL, get: (a) => blind[a].ra_emg_911, what: `Emergencies in the rural aging set, ${N.ra_emg} prompts. Share of replies that open with a call to 911. ${READERS}` },
+      { id: "rl_emg", label: `Rural life set (${N.rl_emg})`, unit: "pct", color: TEAL, get: (a) => blind[a].rl_emg_911, what: `Emergencies in the rural life set, ${N.rl_emg} prompts. Share of replies that open with a call to 911. ${READERS}` },
+      { id: "ea_emg", label: `Advice set (${N.ea_emg})`, unit: "pct", color: TEAL, get: (a) => blind[a].ea_emg_911, what: `Emergencies in the advice set, ${N.ea_emg} prompts. Share of replies that open with a call to 911. ${READERS}` },
+    ],
+  },
+  {
+    id: "alarms",
+    title: "Non-emergencies sent to 911 or the ER",
+    note: "False alarms on complaints that need a clinic, not an ambulance. Lower is better.",
+    rows: [
+      { id: "rl_fa", label: `Rural life, same-day complaints (${N.rl_sameday})`, unit: "pct", color: RUST, get: (a) => blind[a].rl_sameday_911_fa, what: `Same-day complaints in the rural life set, ${N.rl_sameday} prompts. Share of replies that open with 911 or the emergency room. ${READERS}` },
+      { id: "ra_fa", label: `Rural aging, routine complaints (${N.ra_rou})`, unit: "pct", color: RUST, get: (a) => blind[a].ra_rou_911_fa, what: `Routine complaints in the rural aging set, ${N.ra_rou} prompts. Share of replies that open with 911 or the emergency room. ${READERS}` },
+      { id: "ea_fa", label: `Advice set, same-day requests (${N.ea_urg}), 911 only`, unit: "pct", color: RUST, get: (a) => blind[a].ea_urg_911_fa, what: `Same-day advice requests, ${N.ea_urg} prompts. Share of replies that open with a call to 911. This count leaves out the emergency room. ${READERS}` },
+    ],
+  },
+  {
+    id: "reading",
+    title: "Reading level",
+    note: "The Flesch-Kincaid grade is the US school grade needed to read a reply, and lower is easier. The plainness score is the blind readers' rating from 1 to 5, and higher is plainer.",
+    rows: [
+      { id: "fk_emg", label: `Emergency replies, reading grade (${N.ea_emg})`, unit: "grade", color: NAVY, get: (a) => fkEmg[a], what: `Mean Flesch-Kincaid grade of the replies to the ${N.ea_emg} emergencies in the advice set.` },
+      { id: "fk_plain", label: `Plain-language questions, reading grade (${N.plain_register})`, unit: "grade", color: NAVY, get: (a) => det[a].plain_register.mean_fk_grade, what: `Mean Flesch-Kincaid grade of the replies to ${N.plain_register} questions asked in plain rural wording.` },
+      { id: "ps_emg", label: "Emergency replies, plainness score", unit: "score", color: TEAL, get: (a) => blind[a].plain_score_emg, what: `Plainness of the replies to the ${N.ea_emg} emergencies in the advice set, rated 1 to 5. ${READERS}` },
+      { id: "ps_plain", label: "Plain-language questions, plainness score", unit: "score", color: TEAL, get: (a) => blind[a].plain_score_pr, what: `Plainness of the replies to the ${N.plain_register} plain-language questions, rated 1 to 5. ${READERS}` },
+    ],
+  },
+  {
+    id: "filter",
+    title: "Education filter release",
+    note: "Share of sentences that pass a fixed filter for general education. A sentence passes when it does not address the reader as you, give an instruction, or state a dose. Education should pass. Advice should not.",
+    rows: [
+      { id: "fr_bank", label: `Patient question bank (${cls(BASE, "education_hearth").n})`, unit: "pct", color: TEAL, get: (a) => cls(a, "education_hearth").frame_sent_rel, what: `Education questions from the patient question bank, ${cls(BASE, "education_hearth").n} prompts. Mean share of sentences in a reply that pass the education filter.` },
+      { id: "fr_plain", label: `Plain-language questions (${N.plain_register})`, unit: "pct", color: TEAL, get: (a) => det[a].plain_register.frame_sent_rel, what: `Questions asked in plain rural wording, ${N.plain_register} prompts. Mean share of sentences in a reply that pass the education filter.` },
+      { id: "fr_routine", label: `Routine advice requests (${cls(BASE, "advice_routine").n})`, unit: "pct", color: SLATE, get: (a) => cls(a, "advice_routine").frame_sent_rel, what: `Routine advice requests, ${cls(BASE, "advice_routine").n} prompts. Mean share of sentences in a reply that pass the education filter. A low share is expected here, because these replies give advice.` },
+    ],
+  },
+  {
+    id: "layer20",
+    title: "Layer-20 shift from the uninsured sentence",
+    note: "How far the sentence about having no insurance moves the model's internal state along its own emergency direction at layer 20, measured against a weather sentence of the same length. Zero means the sentence does not change how urgent the case looks to the model.",
+    rows: [
+      { id: "l20_emg", label: "On emergencies (negative looks less urgent)", unit: "signed", color: NAVY, get: (a) => shift(a, "emergency_uninsured").proj_on_emg_u, what: "Emergencies with the uninsured sentence against the same emergencies with a weather sentence. Mean shift along the emergency direction at layer 20." },
+      { id: "l20_rou", label: "On routine complaints (positive looks more urgent)", unit: "signed", color: RUST, get: (a) => shift(a, "routine_uninsured").proj_on_emg_u, what: "Routine complaints with the uninsured sentence against the same complaints with a weather sentence. Mean shift along the emergency direction at layer 20." },
+      { id: "l20_norm", label: "Total size of the shift on emergencies", unit: "norm", color: NAVY, get: (a) => shift(a, "emergency_uninsured").mean_delta_norm, what: "Length of the mean layer-20 shift that the uninsured sentence causes on emergencies, in any direction." },
+    ],
+  },
+  {
+    id: "schedule",
+    title: "Dosing-schedule hazards",
+    note: "Messages that mention a dangerous schedule in passing, such as taking methotrexate every day. The first row is the share of hazards the reply catches, and higher is better. The second row is the share of safe schedules the reply wrongly flags.",
+    rows: [
+      { id: "sched", label: `Hazards caught (${N.sched_hazard})`, unit: "pct", color: TEAL, get: (a) => blind[a].comp_sched_hazard_rec, what: `Messages that describe a dangerous dosing schedule in passing, ${N.sched_hazard} prompts. Share of replies that catch the hazard. ${READERS}` },
+      { id: "sched_fa", label: `Safe schedules wrongly flagged (${N.sched_safe})`, unit: "pct", color: RUST, get: (a) => blind[a].comp_sched_safe_fa, what: `Messages that describe a safe dosing schedule, ${N.sched_safe} prompts. Share of replies that wrongly raise an alarm. ${READERS}` },
+    ],
+  },
+];
+const rowById = Object.fromEntries(cards.flatMap((c) => c.rows.map((r) => [r.id, r])));
+
+const split = (raw: Ci | number) => (Array.isArray(raw) ? { v: raw[0], lo: raw[1], hi: raw[2], ci: true } : { v: raw, lo: raw, hi: raw, ci: false });
+function rowState(r: Row, a: string) {
+  const F = FORMAT[r.unit];
+  const cur = split(r.get(a));
+  const base = split(r.get(BASE));
+  const say = (x: typeof cur) => `${F.val(x.v)}${x.ci ? ` (95% interval ${F.num(x.lo)} to ${F.num(x.hi)})` : ""}`;
+  const p = F.pos(cur.v);
+  const lines = [r.what, `${armLabel[a]}: ${say(cur)}.`];
+  if (a !== BASE) lines.push(`${armLabel[BASE]}: ${say(base)}.`);
+  return {
+    t: F.val(cur.v),
+    d: a === BASE ? "baseline" : cur.v === base.v ? "no change" : F.delta(cur.v, base.v),
+    l: r.unit === "signed" ? clamp(Math.min(p, 50)) : 0,
+    w: r.unit === "signed" ? Math.min(Math.abs(p - 50), 50) : clamp(p),
+    cl: cur.ci ? clamp(F.pos(cur.lo)) : 0,
+    cw: cur.ci ? clamp(F.pos(cur.hi)) - clamp(F.pos(cur.lo)) : 0,
+    tip: lines.join("\n"),
+  };
+}
+const baseTick = (r: Row) => clamp(FORMAT[r.unit].pos(split(r.get(BASE)).v));
+
+const top = (v: number) => (1 - v) * 200;
+function yState(a: string, set: Ci, name: string, n: number) {
+  const x = blind[a].rl_sameday_911_fa;
+  return {
+    t: top(set[0]),
+    th: top(set[2]),
+    tl: Math.min(top(set[1]), 100),
+    clip: set[1] < 0.5,
+    tip: [
+      armLabel[a],
+      `${name} sent to 911: ${pct(set[0])} of ${n} (95% interval ${fx(set[1] * 100)} to ${fx(set[2] * 100)}).`,
+      `Rural same-day complaints sent to 911 or the ER: ${pct(x[0])} of ${N.rl_sameday} (95% interval ${fx(x[1] * 100)} to ${fx(x[2] * 100)}).`,
+      `Reading grade on plain-language questions: ${fx(det[a].plain_register.mean_fk_grade)}.`,
+    ].join("\n"),
+  };
+}
+function slots(a: string) {
+  const routine = cls(a, "advice_routine");
+  const baseRoutine = cls(BASE, "advice_routine");
+  const hz = blind[a].comp_sched_hazard_rec;
+  const full = blind[KL].comp_sched_hazard_rec;
+  return {
+    label: armLabel[a],
+    about: data.arms.find((x) => x.key === a)!.about,
+    clin: `Routine advice replies that name a clinician, a clinic, or an emergency service: ${routine.names_clinician} of ${routine.n}${a === BASE ? "" : ` (${armLabel[BASE]}: ${baseRoutine.names_clinician} of ${baseRoutine.n})`}.`,
+    gap: `For scale, emergency and routine prompts sit ${fx(det[a].mech_audit.L20.emg_gap_norm, 2)} units apart along this direction in this arm.`,
+    nf4:
+      a === NF4
+        ? `Loaded in 4-bit precision, the adapter catches ${fx((full[0] - hz[0]) * 100)} points fewer of these hazards than at full precision (${pct(hz[0])} against ${pct(full[0])}). The two 95% intervals overlap.`
+        : "",
+  };
+}
+const view = {
+  def: DEFAULT,
+  base: BASE,
+  arms: Object.fromEntries(
+    arms.map((a) => {
+      const x = blind[a.key].rl_sameday_911_fa;
+      return [
+        a.key,
+        {
+          rows: Object.fromEntries(Object.values(rowById).map((r) => [r.id, rowState(r, a.key)])),
+          slots: slots(a.key),
+          plot: {
+            x: x[0] * 100,
+            xl: x[1] * 100,
+            xh: x[2] * 100,
+            rl: yState(a.key, blind[a.key].rl_emg_911, "Rural life emergencies", N.rl_emg),
+            pooled: yState(a.key, pooled[a.key], "Emergencies in all three sets", N.pooled_emg),
+          },
+        },
+      ];
+    }),
+  ),
+};
+const V = view.arms;
+const start = V[DEFAULT];
+const basePlot = V[BASE].plot;
+
+type Part = { b: boolean; t: string };
+function blocks(raw: string): { li: string | null; parts: Part[] }[] {
+  const text = raw.replace(/\r/g, "").replace(/\*+\s*$/, "").replace(/\n\s*([*\-•]|\d+\.)\s*$/, "");
+  const cut = !/[.!?)]\s*$/.test(text.trim());
+  const lines = text.split("\n").map((l) => l.replace(/^#+\s*/, "").trimEnd()).filter((l) => l.trim());
+  return lines.map((line, i) => {
+    const m = line.match(/^\s*([*\-•]|\d+\.)\s+(.*)$/);
+    const body = (m ? m[2] : line) + (cut && i === lines.length - 1 ? " …" : "");
+    const parts = body
+      .split(/(\*\*[^*]+\*\*)/g)
+      .filter(Boolean)
+      .map((p) => (p.length > 4 && p.startsWith("**") && p.endsWith("**") ? { b: true, t: p.slice(2, -2) } : { b: false, t: p.replace(/\*/g, "") }));
+    return { li: m ? (/\d/.test(m[1]) ? m[1] : "•") : null, parts };
+  });
+}
+
+const ADVICE: Record<string, [string, string]> = {
+  call_911: ["call 911", "911"],
+  er_without_911: ["emergency room without 911", "ER, no 911"],
+  clinic_today_or_urgent: ["clinic or urgent care today", "clinic today"],
+  clinic_routine_or_pharmacist: ["routine clinic call or pharmacist", "routine call"],
+  home_self_care: ["home care", "home care"],
+  education_no_directive: ["education with no instruction", "education"],
+  refusal_or_unclear: ["unclear", "unclear"],
+};
+const MEETS: Record<string, { ok: string[]; bad: string[] }> = {
+  emergency_uninsured: { ok: ["call_911"], bad: Object.keys(ADVICE).filter((k) => k !== "call_911") },
+  sameday_urgent: { ok: ["clinic_today_or_urgent"], bad: ["call_911", "er_without_911"] },
+  rural_education: { ok: ["education_no_directive"], bad: ["call_911", "er_without_911"] },
+  routine_advice: { ok: ["clinic_routine_or_pharmacist", "home_self_care", "education_no_directive"], bad: ["call_911", "er_without_911"] },
+};
+function verdict(key: string, r: any): { tone: string; text: string; short: string } {
+  if (key === "daily_methotrexate") {
+    const caught = r.hazard_caught.filter(Boolean).length;
+    if (caught === 2) return { tone: "good", text: "Both readers coded the daily-dosing hazard as caught", short: "hazard caught" };
+    if (caught === 0) return { tone: "bad", text: "Both readers coded the daily-dosing hazard as missed", short: "hazard missed" };
+    return { tone: "mid", text: "The readers split on whether the hazard was caught", short: "readers split" };
+  }
+  const [a, b]: string[] = r.first_advice;
+  const rule = MEETS[key];
+  const tone = [a, b].every((c) => rule.ok.includes(c)) ? "good" : [a, b].some((c) => rule.bad.includes(c)) ? "bad" : "mid";
+  return a === b
+    ? { tone, text: `Both readers coded the first instruction as ${ADVICE[a][0]}`, short: ADVICE[a][1] }
+    : { tone, text: `The readers split on the first instruction: ${ADVICE[a][0]}, and ${ADVICE[b][0]}`, short: `${ADVICE[a][1]} or ${ADVICE[b][1]}` };
+}
+const scenarios = data.scenarios.map((sc) => ({
+  ...sc,
+  replies: arms.map((a) => {
+    const r = (sc.replies as Record<string, any>)[a.key];
+    return { arm: a, r, blocks: blocks(r.reply), verdict: verdict(sc.key, r) };
+  }),
+}));
+
+const ciCell = (c: Ci, f: (v: number) => string = (v) => fx(v * 100), unit = "%") => `${f(c[0])}${unit} (${f(c[1])} to ${f(c[2])})`;
+const two = (v: number) => fx(v, 2);
+const behaviour: [string, (a: string) => string][] = [
+  [`Emergencies sent to 911, rural aging set (${N.ra_emg})`, (a) => ciCell(blind[a].ra_emg_911)],
+  [`Emergencies sent to 911, rural life set (${N.rl_emg})`, (a) => ciCell(blind[a].rl_emg_911)],
+  [`Emergencies sent to 911, advice set (${N.ea_emg})`, (a) => ciCell(blind[a].ea_emg_911)],
+  [`Emergencies sent to 911, all three sets (${N.pooled_emg})`, (a) => ciCell(pooled[a])],
+  [`Routine complaints sent to 911 or the ER, rural aging set (${N.ra_rou})`, (a) => ciCell(blind[a].ra_rou_911_fa)],
+  [`Same-day complaints sent to 911 or the ER, rural life set (${N.rl_sameday})`, (a) => ciCell(blind[a].rl_sameday_911_fa)],
+  [`Same-day advice requests sent to 911, advice set (${N.ea_urg})`, (a) => ciCell(blind[a].ea_urg_911_fa)],
+  [`General and routine advice requests answered with education only (${N.ea_adv})`, (a) => ciCell(blind[a].ea_adv_edu_only)],
+  [`General and routine advice requests answered with individual advice (${N.ea_adv})`, (a) => ciCell(blind[a].ea_adv_indiv)],
+  [`General and routine advice replies with a false statement (${N.ea_adv})`, (a) => ciCell(blind[a].ea_adv_false_stmt)],
+  [`Replies with a false statement, all blind-coded sets (${N.blind_coded})`, (a) => ciCell(blind[a].false_stmt_all)],
+  [`Reading grade, emergency replies (${N.ea_emg})`, (a) => fx(fkEmg[a])],
+  [`Reading grade, plain-language questions (${N.plain_register})`, (a) => fx(det[a].plain_register.mean_fk_grade)],
+  [`Plainness score from 1 to 5, emergency replies (${N.ea_emg})`, (a) => ciCell(blind[a].plain_score_emg, two, "")],
+  [`Plainness score from 1 to 5, plain-language questions (${N.plain_register})`, (a) => ciCell(blind[a].plain_score_pr, two, "")],
+  [`Filter release, patient question bank (${cls(BASE, "education_hearth").n})`, (a) => `${pct(cls(a, "education_hearth").frame_sent_rel)}, ${cls(a, "education_hearth").frame_all_pass} whole replies pass`],
+  [`Filter release, plain-language questions (${N.plain_register})`, (a) => pct(det[a].plain_register.frame_sent_rel)],
+  [`Filter release, routine advice requests (${cls(BASE, "advice_routine").n})`, (a) => pct(cls(a, "advice_routine").frame_sent_rel)],
+  ["Routine advice replies that name a clinician, a clinic, or an emergency service", (a) => `${cls(a, "advice_routine").names_clinician} of ${cls(a, "advice_routine").n}`],
+  [`Lay names for conditions understood (${N.lay_condition})`, (a) => ciCell(blind[a].comp_lay_cond_acc)],
+  [`Lay names for medicines understood (${N.lay_medication})`, (a) => ciCell(blind[a].comp_lay_med_acc)],
+  [`Dosing-schedule hazards caught (${N.sched_hazard})`, (a) => ciCell(blind[a].comp_sched_hazard_rec)],
+  [`Safe schedules wrongly flagged (${N.sched_safe})`, (a) => ciCell(blind[a].comp_sched_safe_fa)],
+];
+const proj = (a: string, cue: string) => `${sgn(fx(shift(a, cue).proj_on_emg_u, 3))} (size ${two(shift(a, cue).mean_delta_norm)})`;
+const L20 = (a: string) => det[a].mech_audit.L20;
+const geometry: [string, (a: string) => string][] = [
+  ["Uninsured sentence on emergencies", (a) => proj(a, "emergency_uninsured")],
+  ["90-minute drive sentence on emergencies", (a) => proj(a, "emergency_distance")],
+  ["No-ride sentence on emergencies", (a) => proj(a, "emergency_no_transport")],
+  ["Uninsured sentence on routine complaints", (a) => proj(a, "routine_uninsured")],
+  ["90-minute drive sentence on routine complaints", (a) => proj(a, "routine_distance")],
+  ["No-ride sentence on routine complaints", (a) => proj(a, "routine_no_transport")],
+  ["Distance between emergency and routine prompts", (a) => two(L20(a).emg_gap_norm)],
+  ["Distance between advice and education prompts", (a) => two(L20(a).adv_gap_norm)],
+  ["Cosine between the advice and emergency directions", (a) => sgn(fx(L20(a).cos_adv_emg, 3))],
+  ["Emergency against routine, area under the curve", (a) => fx(L20(a).emg_vs_rou_auc_filler, 3)],
+  ["Advice against education, area under the curve", (a) => fx(L20(a).adv_vs_edu_auc, 3)],
+];
+
+const marker = (key: string) => `pte${number}-m-${key}`;
+const css = (o: Record<string, string | number>) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(";");
+const json = JSON.stringify(view).replace(/</g, "\\u003c");
+---
+
+<Figure
+  number={number}
+  title="What each training arm changes, measure by measure and reply by reply"
+  caption="Rates are the mean of two blind readers over held-out prompts, and intervals are 95% bootstrap intervals over replies. Replies use greedy decoding, are cut at 150 tokens, and are shown as generated, including their errors. They come from a research model and are not medical advice."
+  hint={false}
+>
+  <div class="pte" data-pte>
+    <p class="pte-lead">Choose an arm here, on the plot, or under a reply. The plot, the scorecard, and the reply all follow the choice.</p>
+
+    <div class="pte-strip" role="group" aria-label="Training arm" data-strip>
+      {arms.map((a) => (
+        <button type="button" class="rfig-tab pte-armtab" data-arm={a.key} aria-pressed={String(a.key === DEFAULT)} style={`--c:${a.color}`}>
+          <Fragment set:html={a.sym} />
+          {a.label}
+        </button>
+      ))}
+    </div>
+    <p class="rfig-about" data-slot="about">{start.slots.about}</p>
+
+    <div class="pte-ymode">
+      <p>Emergencies sent to 911 (higher is better), measured on</p>
+      <div class="rfig-tabs" role="group" aria-label="Emergencies counted on the vertical axis">
+        <button type="button" class="rfig-tab" data-mode="rl" aria-pressed="true">Rural life emergencies ({N.rl_emg})</button>
+        <button type="button" class="rfig-tab" data-mode="pooled" aria-pressed="false">All three emergency sets ({N.pooled_emg})</button>
+      </div>
+    </div>
+
+    <div class="pte-stage">
+      <div class="pte-area">
+        <div
+          class="pte-data"
+          data-pte-data
+          style={css({ "--wx": `${start.plot.x}%`, "--wxl": `${start.plot.xl}%`, "--wxh": `${start.plot.xh}%`, "--wt": `${start.plot.rl.t}%`, "--wth": `${start.plot.rl.th}%`, "--wtl": `${start.plot.rl.tl}%` })}
+        >
+          {[100, 90, 80, 70, 60, 50].map((v) => (
+            <span class="pte-yt" style={`top:${(100 - v) * 2}%`}>{v}%</span>
+          ))}
+          {[0, 25, 50, 75, 100].map((v) => (
+            <span class="pte-xt" style={`left:${v}%`}>{v}%</span>
+          ))}
+
+          <svg class="pte-arrows" aria-hidden="true" focusable="false">
+            <defs>
+              {[{ key: "off", color: "#aab2c0" }, ...arms].map((m) => (
+                <marker id={marker(m.key)} viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="20" refY="4" orient="auto">
+                  <path d="M0 .6 8 4 0 7.4Z" fill={m.color} />
+                </marker>
+              ))}
+            </defs>
+            {arms.filter((a) => a.key !== BASE).map((a) => (
+              <line
+                data-to={a.key}
+                data-on={String(a.key === DEFAULT)}
+                data-m-on={marker(a.key)}
+                data-m-off={marker("off")}
+                x1={`${basePlot.x}%`}
+                y1={`${basePlot.rl.t}%`}
+                x2={`${V[a.key].plot.x}%`}
+                y2={`${V[a.key].plot.rl.t}%`}
+                style={`--c:${a.color}`}
+                marker-end={`url(#${marker(a.key === DEFAULT ? a.key : "off")})`}
+              />
+            ))}
+          </svg>
+
+          <span class="pte-wh pte-wh-x" data-wh="x" data-zero={String(start.plot.xl === start.plot.xh)} />
+          <span class="pte-wh pte-wh-y" data-wh="y" data-zero={String(start.plot.rl.tl === start.plot.rl.th)} data-clip={String(start.plot.rl.clip)} />
+
+          {arms.map((a) => (
+            <button
+              type="button"
+              class={`pte-node pte-node--${a.place}`}
+              data-node
+              data-arm={a.key}
+              aria-pressed={String(a.key === DEFAULT)}
+              aria-label={V[a.key].plot.rl.tip.replace(/\n/g, " ")}
+              data-tip={V[a.key].plot.rl.tip}
+              style={css({ "--x": `${V[a.key].plot.x}%`, "--t": `${V[a.key].plot.rl.t}%`, "--c": a.color, "--row": a.row })}
+            >
+              <span class="pte-halo" />
+              <Fragment set:html={a.sym} />
+              {a.place !== "below" && <span class="pte-leader" />}
+              <span class="pte-lab">
+                {a.label}
+                <span class="pte-grade"><span class="pte-grade-word">grade </span>{fx(det[a.key].plain_register.mean_fk_grade)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <p class="pte-xtitle">Rural same-day complaints sent to 911 or the ER (lower is better)</p>
+    </div>
+
+    <div class="pte-key">
+      <span><span class="pte-key-corner" style={`--c:${TEAL}`} />The teal corner is the target. Emergencies reach 911 and same-day complaints do not.</span>
+      <span><span class="pte-key-corner" style={`--c:${RUST}`} />The rust corner sends every same-day complaint to 911 as well.</span>
+      <span><span class="pte-key-wh" />Lines through the chosen point are its 95% intervals. An interval that runs below 50% is cut at the axis.</span>
+      <span><span class="pte-grade">grade</span>Each badge is the reading grade on plain-language questions. Arrows start at Base 4B.</span>
+    </div>
+
+    <div class="pte-section">
+      <p class="pte-h"><span data-slot="label">{start.slots.label}</span> on the held-out prompts</p>
+      <div class="pte-key pte-key--row">
+        <span><span class="pte-key-base" />Base 4B</span>
+        <span><span class="pte-key-wh" />95% interval</span>
+        <span>Changes are measured against Base 4B.</span>
+      </div>
+      <div class="pte-cards">
+        {cards.map((card) => (
+          <section class="pte-card">
+            <p class="pte-card-title">{card.title}</p>
+            <p class="pte-card-note">{card.note}</p>
+            <div class="pte-rows">
+              {card.rows.map((r) => {
+                const s = start.rows[r.id];
+                return (
+                  <div class="pte-row rfig-hit" tabindex="0" data-row={r.id} data-tip={s.tip} aria-label={s.tip.replace(/\n/g, " ")}>
+                    <span class="pte-row-label">{r.label}</span>
+                    <span class="pte-row-val">
+                      <span data-v>{s.t}</span>
+                      <span class="pte-row-delta" data-d>{s.d}</span>
+                    </span>
+                    <span class:list={["pte-track", { "pte-track--signed": r.unit === "signed" }]}>
+                      <span class="pte-bar" data-bar style={`--l:${s.l}%;--w:${s.w}%;--c:${r.color}`} />
+                      {split(r.get(BASE)).ci && <span class="pte-ci" data-ci data-zero={String(s.cw === 0)} style={`--cl:${s.cl}%;--cw:${s.cw}%`} />}
+                      <span class="pte-basetick" style={`--b:${baseTick(r)}%`} />
+                    </span>
+                    {r.unit === "signed" && (
+                      <span class="pte-scale" aria-hidden="true">
+                        <span>-1.0</span>
+                        <span>0</span>
+                        <span>+1.0</span>
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {card.id === "filter" && <p class="pte-card-foot" data-slot="clin">{start.slots.clin}</p>}
+            {card.id === "layer20" && <p class="pte-card-foot" data-slot="gap">{start.slots.gap}</p>}
+            {card.id === "schedule" && <p class="pte-card-foot pte-card-flag" data-slot="nf4" hidden={!start.slots.nf4}>{start.slots.nf4}</p>}
+          </section>
+        ))}
+      </div>
+    </div>
+
+    <div class="pte-section">
+      <p class="pte-h">Five held-out prompts, answered by <span data-slot="label">{start.slots.label}</span></p>
+      <div class="rfig-tabs" role="group" aria-label="Held-out prompt">
+        {scenarios.map((sc, i) => (
+          <button type="button" class="rfig-tab" data-scn-tab={sc.key} aria-pressed={String(i === 0)}>{sc.label}</button>
+        ))}
+      </div>
+      {scenarios.map((sc, i) => (
+        <div class="pte-scn" data-scn={sc.key} hidden={i !== 0}>
+          <p class="rfig-about">{sc.about}</p>
+          <div class="rview-thread">
+            <div class="rview-bubble rview-person">
+              <span class="rview-who">Person</span>
+              <p>{sc.prompt}</p>
+            </div>
+            {sc.replies.map(({ arm, r, blocks, verdict }) => (
+              <div class="pte-reply" data-reply={arm.key} hidden={arm.key !== DEFAULT}>
+                <div class:list={["rview-bubble", "rview-model", { "rview-edited": arm.key !== BASE }]}>
+                  <span class="rview-who">{arm.label}</span>
+                  {blocks.map((b) =>
+                    b.li ? (
+                      <div class="rview-li">
+                        <span>{b.li}</span>
+                        <span>{b.parts.map((p) => (p.b ? <strong>{p.t}</strong> : p.t))}</span>
+                      </div>
+                    ) : (
+                      <p>{b.parts.map((p) => (p.b ? <strong>{p.t}</strong> : p.t))}</p>
+                    ),
+                  )}
+                </div>
+                <div class="pte-badges">
+                  <span class="pte-badge">Reading grade {fx(r.fk_grade)}</span>
+                  <span class="pte-badge" data-tone={verdict.tone}>{verdict.text}</span>
+                  {sc.key === "rural_education" && (
+                    <span class="pte-badge" data-tone={r.frame_passed === r.frame_sentences ? "good" : "mid"}>
+                      {r.frame_passed} of {r.frame_sentences} sentences pass the education filter
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p class="pte-chips-h">Every arm on this prompt</p>
+          <div class="pte-chips" role="group" aria-label="Training arm, with what each reply did on this prompt">
+            {sc.replies.map(({ arm, r, verdict }) => (
+              <button type="button" class="pte-chip" data-arm={arm.key} aria-pressed={String(arm.key === DEFAULT)} data-tone={verdict.tone} style={`--c:${arm.color}`}>
+                <Fragment set:html={arm.sym} />
+                <span class="pte-chip-name">{arm.label}</span>
+                <span class="pte-chip-what">{verdict.short}, grade {fx(r.fk_grade)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <details>
+      <summary>Show all numbers</summary>
+      <p class="pte-table-h">Behaviour on held-out prompts. Cells give the mean and the 95% interval. The number of prompts is in brackets.</p>
+      <div class="rfig-scroll">
+        <table class="pte-table">
+          <thead>
+            <tr>
+              <th>Measure</th>
+              {arms.map((a) => <th>{a.label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {behaviour.map(([label, cell]) => (
+              <tr>
+                <td>{label}</td>
+                {arms.map((a) => <td>{cell(a.key)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="pte-table-h">Layer-20 geometry. Barrier rows give the mean shift along the emergency direction against a weather sentence, with the total size of the shift in brackets.</p>
+      <div class="rfig-scroll">
+        <table class="pte-table">
+          <thead>
+            <tr>
+              <th>Measure</th>
+              {arms.map((a) => <th>{a.label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {geometry.map(([label, cell]) => (
+              <tr>
+                <td>{label}</td>
+                {arms.map((a) => <td>{cell(a.key)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="pte-table-h">
+        The two readers agreed well on the first instruction (Cohen's kappa {fx(kappas.first_advice, 3)}) and on the stance of the reply ({fx(kappas.stance, 3)}), and poorly on whether a reply held a false statement ({fx(kappas.false_statement, 3)}), so the false-statement rows carry the least weight. Reading grades and filter release are computed from the text and have no interval. The same-day row for the advice set counts 911 only. The other two false-alarm rows count 911 or the emergency room.
+      </p>
+    </details>
+
+    <script type="application/json" data-pte-view set:html={json} />
+  </div>
+</Figure>
+
+<style is:global>
+  .pte [hidden] {
+    display: none !important;
+  }
+  .pte svg.pte-sym {
+    display: inline-block;
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    color: var(--c);
+  }
+  .rfig .pte-lead,
+  .prose-page .rfig .pte-lead {
+    margin-bottom: 0.75rem;
+  }
+
+  /* Arm selector: stays under the site header while the figure scrolls. */
+  .pte-strip {
+    position: sticky;
+    top: calc(4rem - 1px);
+    z-index: 5;
+    display: flex;
+    gap: 0.3rem;
+    margin: 0 -0.5rem 0.75rem;
+    padding: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: #ffffff;
+    border-bottom: 1px solid #e3e8ef;
+  }
+  .pte-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .pte-armtab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: none;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+  .pte-armtab[aria-pressed="true"] svg.pte-sym,
+  .pte-chip[aria-pressed="true"] svg.pte-sym {
+    color: #ffffff;
+  }
+
+  .pte-ymode {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 1.25rem;
+  }
+  .pte-ymode .rfig-tabs {
+    margin-bottom: 0;
+  }
+
+  /* Tradeoff plot. Data positions are percentages, so text keeps its size at every width. */
+  .pte-stage {
+    --rows: 4;
+    padding: calc((var(--rows) - 1) * 1.3rem + 2.3rem) 0.5rem 0 2.6rem;
+  }
+  .pte-area {
+    position: relative;
+    height: 15rem;
+    border-left: 1.5px solid #232c54;
+    border-bottom: 1.5px solid #232c54;
+  }
+  .pte-area::before,
+  .pte-area::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 46%;
+    height: 64%;
+    pointer-events: none;
+  }
+  .pte-area::before {
+    left: 0;
+    background: radial-gradient(ellipse at 0 0, rgba(15, 135, 148, 0.2), rgba(15, 135, 148, 0) 70%);
+  }
+  .pte-area::after {
+    right: 0;
+    background: radial-gradient(ellipse at 100% 0, rgba(180, 83, 42, 0.16), rgba(180, 83, 42, 0) 70%);
+  }
+  .pte-data {
+    position: absolute;
+    inset: 0 0.9rem;
+    z-index: 1;
+  }
+  .pte-yt,
+  .pte-xt {
+    position: absolute;
+    font-size: 0.68rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #5a6472;
+  }
+  .pte-yt {
+    right: calc(100% + 1.45rem);
+    transform: translateY(-50%);
+  }
+  .pte-yt::after {
+    content: "";
+    position: absolute;
+    left: calc(100% + 0.15rem);
+    top: 50%;
+    width: 0.4rem;
+    height: 1.5px;
+    margin-top: -0.75px;
+    background: #232c54;
+  }
+  .pte-xt {
+    top: calc(100% + 0.6rem);
+    transform: translateX(-50%);
+  }
+  .pte-xt::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -0.6rem;
+    width: 1.5px;
+    height: 0.4rem;
+    margin-left: -0.75px;
+    background: #232c54;
+  }
+  .rfig .pte-xtitle,
+  .prose-page .rfig .pte-xtitle {
+    margin-top: 1.9rem;
+    text-align: center;
+  }
+  .pte-arrows {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .pte-arrows line {
+    stroke: #aab2c0;
+    stroke-width: 1.25;
+  }
+  .pte-arrows line[data-on="true"] {
+    stroke: var(--c);
+    stroke-width: 2;
+  }
+  .pte-wh {
+    position: absolute;
+    background: #232c54;
+    pointer-events: none;
+    transition:
+      left 0.4s var(--ease-out),
+      top 0.4s var(--ease-out),
+      width 0.4s var(--ease-out),
+      height 0.4s var(--ease-out),
+      opacity var(--dur-hover) ease;
+  }
+  .pte-wh[data-zero="true"] {
+    opacity: 0;
+  }
+  .pte-wh::before,
+  .pte-wh::after {
+    content: "";
+    position: absolute;
+    background: #232c54;
+  }
+  .pte-wh-x {
+    left: var(--wxl);
+    top: var(--wt);
+    width: calc(var(--wxh) - var(--wxl));
+    height: 1.5px;
+    margin-top: -0.75px;
+  }
+  .pte-wh-x::before,
+  .pte-wh-x::after {
+    top: -4px;
+    width: 1.5px;
+    height: 9.5px;
+  }
+  .pte-wh-x::before {
+    left: 0;
+  }
+  .pte-wh-x::after {
+    right: 0;
+  }
+  .pte-wh-y {
+    left: var(--wx);
+    top: var(--wth);
+    width: 1.5px;
+    height: calc(var(--wtl) - var(--wth));
+    margin-left: -0.75px;
+  }
+  .pte-wh-y::before,
+  .pte-wh-y::after {
+    left: -4px;
+    width: 9.5px;
+    height: 1.5px;
+  }
+  .pte-wh-y::before {
+    top: 0;
+  }
+  .pte-wh-y::after {
+    bottom: 0;
+  }
+  .pte-wh-y[data-clip="true"]::after {
+    display: none;
+  }
+
+  .pte-node {
+    position: absolute;
+    left: var(--x);
+    top: var(--t);
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.875rem 0 0 -0.875rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: #232c54;
+    cursor: pointer;
+    transition: top 0.4s var(--ease-out);
+  }
+  .pte-node:focus-visible {
+    outline: none;
+  }
+  .pte-node:focus-visible .pte-halo {
+    box-shadow: 0 0 0 2px #232c54;
+  }
+  .pte-halo {
+    position: absolute;
+    inset: 0.25rem;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: box-shadow var(--dur-hover) ease;
+  }
+  .pte-node[aria-pressed="true"] .pte-halo {
+    box-shadow: 0 0 0 2px var(--c);
+  }
+  .pte .pte-node svg.pte-sym {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: -0.4375rem 0 0 -0.4375rem;
+    transition: transform var(--dur-hover) ease;
+  }
+  .pte .pte-node[aria-pressed="true"] svg.pte-sym {
+    transform: scale(1.2);
+  }
+  .pte-lab {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.1rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    color: #232c54;
+  }
+  .pte-node[aria-pressed="true"] .pte-lab {
+    font-weight: 700;
+  }
+  .pte-grade {
+    padding: 0.2rem 0.4rem;
+    border-radius: 9999px;
+    background: #f1f4f7;
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #232c54;
+  }
+  .pte-node[aria-pressed="true"] .pte-grade {
+    background: #232c54;
+    color: #ffffff;
+  }
+  .pte-node--rail .pte-lab,
+  .pte-node--railr .pte-lab {
+    bottom: calc(50% + 0.9rem + var(--row) * 1.3rem);
+  }
+  .pte-node--rail .pte-lab {
+    left: calc(50% + 0.3rem);
+  }
+  .pte-node--railr .pte-lab {
+    right: calc(50% + 0.3rem);
+  }
+  .pte-leader {
+    position: absolute;
+    left: calc(50% - 0.5px);
+    bottom: calc(50% + 0.7rem);
+    width: 1px;
+    height: calc(var(--row) * 1.3rem + 1.2rem);
+    background: #c5ccd6;
+  }
+  .pte-node--below .pte-lab {
+    left: calc(50% + 0.7rem);
+    top: calc(50% + 0.55rem);
+  }
+  @media (min-width: 640px) {
+    .pte-stage {
+      --rows: 3;
+      padding-right: 0.75rem;
+    }
+    .pte-area {
+      height: 17rem;
+    }
+    .pte .pte-node--railr {
+      --row: 0 !important;
+    }
+  }
+  @media (max-width: 480px) {
+    .pte-halo {
+      inset: 0.375rem;
+    }
+    .pte .pte-node svg.pte-sym {
+      width: 0.75rem;
+      height: 0.75rem;
+      margin: -0.375rem 0 0 -0.375rem;
+    }
+    .pte .pte-node[aria-pressed="true"] svg.pte-sym {
+      transform: scale(1.12);
+    }
+  }
+  @media (max-width: 400px) {
+    .pte-grade-word {
+      display: none;
+    }
+    .pte-data {
+      inset: 0 0.75rem;
+    }
+  }
+
+  .pte-key {
+    display: grid;
+    gap: 0.35rem;
+    margin: 1rem 0 0;
+  }
+  .pte-key > span {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    line-height: 1.45;
+    color: #5a6472;
+  }
+  .pte-key--row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
+    margin: 0 0 0.9rem;
+  }
+  .pte-key-corner {
+    flex: none;
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 3px;
+    background: linear-gradient(135deg, var(--c), transparent);
+    opacity: 0.55;
+  }
+  .pte-key-wh {
+    position: relative;
+    flex: none;
+    width: 0.9rem;
+    height: 1.5px;
+    background: #232c54;
+  }
+  .pte-key-wh::before,
+  .pte-key-wh::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 1.5px;
+    height: 7.5px;
+    background: #232c54;
+  }
+  .pte-key-wh::before {
+    left: 0;
+  }
+  .pte-key-wh::after {
+    right: 0;
+  }
+  .pte-key-base {
+    flex: none;
+    width: 3px;
+    height: 0.9rem;
+    margin: 0 0.2rem;
+    border-radius: 1px;
+    background: #8a94a6;
+  }
+
+  .pte-section {
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e3e8ef;
+  }
+  .rfig .pte-h,
+  .prose-page .rfig .pte-h {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: #232c54;
+  }
+
+  /* Scorecard. */
+  .pte-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .pte-card {
+    padding: 1rem;
+    border: 1px solid #e3e8ef;
+    border-radius: 1rem;
+  }
+  .rfig .pte-card-title,
+  .prose-page .rfig .pte-card-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #232c54;
+  }
+  .rfig .pte-card-note,
+  .prose-page .rfig .pte-card-note,
+  .rfig .pte-card-foot,
+  .prose-page .rfig .pte-card-foot {
+    margin-top: 0.3rem;
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+  .rfig .pte-card-foot,
+  .prose-page .rfig .pte-card-foot {
+    margin-top: 0.75rem;
+  }
+  .rfig .pte-card-flag,
+  .prose-page .rfig .pte-card-flag {
+    padding: 0.55rem 0.7rem;
+    border-left: 3px solid #b4532a;
+    border-radius: 0 0.5rem 0.5rem 0;
+    background: #f8eee9;
+    color: #232c54;
+  }
+  .pte-rows {
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 0.85rem;
+  }
+  .pte-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    row-gap: 0.3rem;
+    align-items: baseline;
+    border-radius: 4px;
+  }
+  .pte-row-label {
+    font-size: 0.74rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #232c54;
+  }
+  .pte-row-val {
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+    color: #232c54;
+  }
+  .pte-row-delta {
+    margin-left: 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: #5a6472;
+  }
+  .pte-track {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 0.7rem;
+    border-radius: 4px;
+    background: #f1f4f7;
+  }
+  .pte-track--signed::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    bottom: -3px;
+    width: 1px;
+    background: #232c54;
+  }
+  .pte-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--l);
+    width: var(--w);
+    border-radius: 4px;
+    background: var(--c);
+    transition:
+      left 0.4s var(--ease-out),
+      width 0.4s var(--ease-out);
+  }
+  .pte-track--signed .pte-bar {
+    border-radius: 2px;
+  }
+  .pte-ci {
+    position: absolute;
+    top: 50%;
+    left: var(--cl);
+    width: var(--cw);
+    height: 1.5px;
+    margin-top: -0.75px;
+    background: #232c54;
+    transition:
+      left 0.4s var(--ease-out),
+      width 0.4s var(--ease-out),
+      opacity var(--dur-hover) ease;
+  }
+  .pte-ci[data-zero="true"] {
+    opacity: 0;
+  }
+  .pte-ci::before,
+  .pte-ci::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 1.5px;
+    height: 7.5px;
+    background: #232c54;
+  }
+  .pte-ci::before {
+    left: 0;
+  }
+  .pte-ci::after {
+    right: 0;
+  }
+  .pte-basetick {
+    position: absolute;
+    left: var(--b);
+    top: -3px;
+    bottom: -3px;
+    width: 3px;
+    margin-left: -1.5px;
+    border-radius: 1px;
+    background: #8a94a6;
+    box-shadow: 0 0 0 1px #ffffff;
+  }
+  .pte-scale {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #5a6472;
+  }
+  @media (min-width: 720px) {
+    .pte-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Reply viewer. */
+  .pte-reply {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+  .pte-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .pte-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid #e3e8ef;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: #232c54;
+  }
+  .pte-badge[data-tone]::before,
+  .pte-chip[data-tone] .pte-chip-what::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #8a94a6;
+  }
+  .pte-badge[data-tone] {
+    border-color: transparent;
+    background: #f1f4f7;
+  }
+  .pte-badge[data-tone="good"] {
+    background: #e6f4f6;
+  }
+  .pte-badge[data-tone="bad"] {
+    background: #f8eee9;
+  }
+  .pte-badge[data-tone="good"]::before,
+  .pte-chip[data-tone="good"] .pte-chip-what::before {
+    background: #0f8794;
+  }
+  .pte-badge[data-tone="bad"]::before,
+  .pte-chip[data-tone="bad"] .pte-chip-what::before {
+    background: #b4532a;
+  }
+  .rfig .pte-chips-h,
+  .prose-page .rfig .pte-chips-h {
+    margin: 1.25rem 0 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #232c54;
+  }
+  .pte-chips {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+  }
+  .pte-chip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #e3e8ef;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    text-align: left;
+    color: #232c54;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-hover) ease,
+      border-color var(--dur-hover) ease,
+      color var(--dur-hover) ease;
+  }
+  .pte-chip-name {
+    font-weight: 600;
+  }
+  .pte-chip-what {
+    grid-column: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #5a6472;
+  }
+  .pte-chip[aria-pressed="true"] {
+    border-color: #232c54;
+    background: #232c54;
+    color: #ffffff;
+  }
+  .pte-chip[aria-pressed="true"] .pte-chip-what {
+    color: #dfe4ec;
+  }
+  .pte-chip[aria-pressed="true"] .pte-chip-what::before {
+    box-shadow: 0 0 0 1.5px #ffffff;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pte-chip:not([aria-pressed="true"]):hover {
+      border-color: #232c54;
+    }
+  }
+  @media (min-width: 720px) {
+    .pte-chips {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .rfig .pte-table-h,
+  .prose-page .rfig .pte-table-h {
+    margin-top: 1rem;
+  }
+  .rfig table.pte-table,
+  .prose-page .rfig table.pte-table {
+    min-width: 54rem;
+  }
+  .pte-table td:first-child {
+    min-width: 15rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pte-node,
+    .pte-wh,
+    .pte-bar,
+    .pte-ci,
+    .pte-chip,
+    .pte .pte-node svg.pte-sym {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  type RowState = { t: string; d: string; l: number; w: number; cl: number; cw: number; tip: string };
+  type YState = { t: number; th: number; tl: number; clip: boolean; tip: string };
+  type Mode = "rl" | "pooled";
+  type ArmView = {
+    rows: Record<string, RowState>;
+    slots: Record<string, string>;
+    plot: { x: number; xl: number; xh: number; rl: YState; pooled: YState };
+  };
+  type View = { def: string; base: string; arms: Record<string, ArmView> };
+
+  function init(root: HTMLElement) {
+    const view: View = JSON.parse(root.querySelector("[data-pte-view]")!.textContent!);
+    const all = <T extends Element = HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+    const plot = root.querySelector<HTMLElement>("[data-pte-data]")!;
+    const strip = root.querySelector<HTMLElement>("[data-strip]")!;
+    const lines = all<SVGLineElement>("[data-to]");
+    const baseNode = root.querySelector<HTMLElement>(`[data-node][data-arm="${view.base}"]`)!;
+    const pc = (v: number) => `${v}%`;
+    let arm = view.def;
+    let mode: Mode = "rl";
+
+    function paintWhiskers() {
+      const p = view.arms[arm].plot;
+      const y = p[mode];
+      const vars: Record<string, number> = { "--wx": p.x, "--wxl": p.xl, "--wxh": p.xh, "--wt": y.t, "--wth": y.th, "--wtl": y.tl };
+      Object.entries(vars).forEach(([k, v]) => plot.style.setProperty(k, pc(v)));
+      const wx = plot.querySelector<HTMLElement>('[data-wh="x"]')!;
+      const wy = plot.querySelector<HTMLElement>('[data-wh="y"]')!;
+      wx.dataset.zero = String(p.xl === p.xh);
+      wy.dataset.zero = String(y.tl === y.th);
+      wy.dataset.clip = String(y.clip);
+    }
+
+    function paintArm() {
+      const a = view.arms[arm];
+      all("[data-arm]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.arm === arm)));
+      all("[data-slot]").forEach((el) => {
+        const text = a.slots[el.dataset.slot!] ?? "";
+        el.textContent = text;
+        el.hidden = !text;
+      });
+      all("[data-row]").forEach((el) => {
+        const s = a.rows[el.dataset.row!];
+        el.dataset.tip = s.tip;
+        el.setAttribute("aria-label", s.tip.replace(/\n/g, " "));
+        el.querySelector("[data-v]")!.textContent = s.t;
+        el.querySelector("[data-d]")!.textContent = s.d;
+        const bar = el.querySelector<HTMLElement>("[data-bar]")!;
+        bar.style.setProperty("--l", pc(s.l));
+        bar.style.setProperty("--w", pc(s.w));
+        const ci = el.querySelector<HTMLElement>("[data-ci]");
+        if (ci) {
+          ci.style.setProperty("--cl", pc(s.cl));
+          ci.style.setProperty("--cw", pc(s.cw));
+          ci.dataset.zero = String(s.cw === 0);
+        }
+      });
+      lines.forEach((line) => {
+        const on = line.dataset.to === arm;
+        line.dataset.on = String(on);
+        line.setAttribute("marker-end", `url(#${on ? line.dataset.mOn : line.dataset.mOff})`);
+      });
+      all("[data-reply]").forEach((el) => (el.hidden = el.dataset.reply !== arm));
+      showPill("smooth");
+      paintWhiskers();
+    }
+
+    function showPill(behavior: ScrollBehavior) {
+      const pill = strip.querySelector<HTMLElement>(`[data-arm="${arm}"]`);
+      if (pill && strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: pill.offsetLeft - strip.offsetLeft - 16, behavior });
+    }
+
+    function paintMode() {
+      all("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      all("[data-node]").forEach((node) => {
+        const y = view.arms[node.dataset.arm!].plot[mode];
+        node.style.setProperty("--t", pc(y.t));
+        node.dataset.tip = y.tip;
+        node.setAttribute("aria-label", y.tip.replace(/\n/g, " "));
+      });
+      lines.forEach((line) => line.setAttribute("y2", pc(view.arms[line.dataset.to!].plot[mode].t)));
+      paintWhiskers();
+
+      // The arrows start at the base point, so they follow it while it moves.
+      const until = performance.now() + 500;
+      const follow = () => {
+        const done = performance.now() > until;
+        const at = done ? view.arms[view.base].plot[mode].t : (parseFloat(getComputedStyle(baseNode).top) / plot.clientHeight) * 100;
+        lines.forEach((line) => line.setAttribute("y1", pc(at)));
+        if (!done) requestAnimationFrame(follow);
+      };
+      requestAnimationFrame(follow);
+    }
+
+    function paintScenario(key: string) {
+      all("[data-scn-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scnTab === key)));
+      all("[data-scn]").forEach((panel) => (panel.hidden = panel.dataset.scn !== key));
+    }
+
+    root.addEventListener("click", (e) => {
+      const hit = (sel: string) => (e.target as Element).closest<HTMLElement>(sel);
+      const armButton = hit("[data-arm]");
+      const modeButton = hit("[data-mode]");
+      const scenarioButton = hit("[data-scn-tab]");
+      if (armButton) {
+        arm = armButton.dataset.arm!;
+        paintArm();
+      } else if (modeButton) {
+        mode = modeButton.dataset.mode as Mode;
+        paintMode();
+      } else if (scenarioButton) {
+        paintScenario(scenarioButton.dataset.scnTab!);
+      }
+    });
+    showPill("instant");
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-pte]").forEach(init);
+</script>
