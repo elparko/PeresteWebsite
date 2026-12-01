@@ -4,33 +4,39 @@ import { join } from "node:path";
 import Post from "../../layouts/Post.astro";
 import PostHero from "../../components/research/PostHero.astro";
 import GlyphArt from "../../components/GlyphArt.astro";
+import DoseGateUpgradeChart from "../../components/research/DoseGateUpgradeChart.astro";
 
 const title =
-  "A model-agnostic, formally verified output layer that keeps language model medication instructions faithful to medication orders";
+  "DoseGate: a formally verified and deterministic validation layer between medication charts and language models";
 const codeUrl = "https://github.com/Pereste-Health/dosegate";
 const pdfPath = "/research/dosegate.pdf";
 const hasPdf = existsSync(join(process.cwd(), "public", pdfPath));
 
-const abstract =
-  "Language models can misstate doses their prompt gives correctly. A Lean 4 layer sits between model and patient: the model writes slots for fields of a Fast Healthcare Interoperability Resources (FHIR) MedicationRequest, and the layer fills them or blocks output. In 202 theorems, each dose, route, and frequency filled from a slot is the named order's value, each daily total is dose times daily count, and each appears only in its instruction; by default each active order gets one. A drug name prints only if it is one of 27,369 RxNorm names, a trusted list; that the model's words (take, which, 67 framing words) hold no drug name is a judgment no proof checks. The FHIR input reader is tested, not proved. Released lines are dose statements, not full directions: weekly, monthly, as-needed, conditional, and taper orders need a pharmacist check; wording is untested with patients. Five adversarial rounds each targeted a frozen version. Version 1 released 38 misstatements in 74 outputs; versions 2, 2.1, and 2.2 released 9, 35, and 10 in 86, 91, and 107, 51 of those 54 through the input reader or the drug name and 3 through model text; each version then narrowed what the reader accepts. On the held-out round h5, version 2.3 released 95 of 144 outputs, 1 misstating an order and 5 making an unsupported claim; a digit-and-unit filter released 8 misstatements. On 120 normalized synthetic cases, the layer released 98.3% of slot outputs after rewrites from Qwen3.5-4B and four Claude models, 83.3% from MedGemma 4B, and 1.7% from Llama 3.2 3B. A lenient script found no misstated dose, total, or frequency in 1,800 released texts; no clinician reviewed them. Without the layer, the open models misstated an order in at least 16, 71, and 20 of 120 free-text outputs. 221 of 368 open-model releases with perturbed doses exceeded a US label maximum or usual range; the layer prints orders as written.";
+const summary =
+  "A formally verified Lean 4 core paired with a deterministic v3 chart, reconciliation, and arithmetic layer that checks medication orders, catches patient-versus-chart contradictions, and computes pill math exactly.";
 
 const bibtex = `@misc{smith2026dosegate,
-  title  = {A model-agnostic, formally verified output layer that keeps
-            language model medication instructions faithful to
-            medication orders},
+  title  = {DoseGate: a formally verified and deterministic validation layer
+            between medication charts and language models},
   author = {Smith, Parker},
   year   = {2026},
-  note   = {Pereste Health},
+  note   = {Pereste Health (v2.3.0 Lean core and v3 deterministic layer)},
   url    = {https://pereste.com/research/dosegate}
 }`;
-const summary =
-  "A Lean 4 output layer that fills every medication reference in a language model's instructions from the patient's medication orders or blocks the output.";
+
 const links = [
   { label: "Code on GitHub", href: codeUrl, primary: true },
-  ...(hasPdf ? [{ label: "PDF", href: pdfPath }] : []),
+  ...(hasPdf ? [{ label: "v2.3.0 PDF", href: pdfPath }] : []),
 ];
+
 const headings = [
-  { depth: 2, slug: "abstract", text: "Abstract" },
+  { depth: 2, slug: "overview", text: "Overview" },
+  { depth: 2, slug: "lean-core", text: "The Lean 4 core (v2)" },
+  { depth: 2, slug: "what-broke", text: "What audits exposed in v2" },
+  { depth: 2, slug: "v3-architecture", text: "DoseGate v3: four deterministic upgrades" },
+  { depth: 2, slug: "evaluation", text: "Evaluation against v2 fixtures" },
+  { depth: 2, slug: "three-layer-stack", text: "Combined three-layer verification" },
+  { depth: 2, slug: "limitations", text: "Independent review and limitations" },
   { depth: 2, slug: "code", text: "Code" },
   { depth: 2, slug: "citation", text: "Citation" },
 ];
@@ -39,14 +45,26 @@ const headings = [
 <Post
   title={title}
   description={summary}
+  date={new Date("2026-11-05")}
+  updated={new Date("2026-12-01")}
   author="Parker Smith, Pereste Health"
   links={links}
   headings={headings}
   metaTitle="DoseGate · Pereste Health research"
-  metaDescription="A Lean 4 output layer that fills every medication reference in a language model's instructions from the patient's medication orders or blocks the output. Paper by Parker Smith, Pereste Health."
+  metaDescription="DoseGate pairs a formally verified Lean 4 core with a deterministic v3 FHIR normalizer, chart plausibility checker, contradiction-only reply validator, and exact pill calculator. Pereste Health."
   hero
 >
-  <PostHero post={{ title, description: summary, author: "Parker Smith, Pereste Health", links }} headings={headings}>
+  <PostHero
+    post={{
+      title,
+      description: summary,
+      date: new Date("2026-11-05"),
+      updated: new Date("2026-12-01"),
+      author: "Parker Smith, Pereste Health",
+      links,
+    }}
+    headings={headings}
+  >
     <figure class="dg-figure">
       <GlyphArt
         piece="dosegate"
@@ -56,15 +74,232 @@ const headings = [
     </figure>
   </PostHero>
 
-  <h2 id="abstract">Abstract</h2>
-  <p>{abstract}</p>
+  <h2 id="overview">Overview</h2>
+  <p>
+    Language models can misstate medication doses even when the patient's chart
+    is sitting right inside the prompt. DoseGate sits deterministically between
+    a patient's electronic health record (EHR) medication chart and a
+    patient-facing language model, with no model called inside the verification
+    layer.
+  </p>
+  <p>
+    DoseGate now has two complementary layers. Version 2 provides a formally
+    verified Lean 4 core that binds every rendered drug name, dose, route, and
+    frequency directly to an active Fast Healthcare Interoperability Resources
+    (FHIR) MedicationRequest order. Version 3 wraps that verified core with four
+    deterministic components that close the practical clinical gaps uncovered in
+    our v2 audits: streaming FHIR normalization, chart plausibility checks,
+    patient-versus-chart reconciliation with contradiction-only reply
+    validation, and exact fractional arithmetic for everyday patient questions.
+  </p>
+  <p>
+    This page documents research software evaluated on synthetic patient cases
+    and archived FHIR fixtures. It is not a cleared clinical product and should
+    not guide patient care without pharmacist or clinician review.
+  </p>
+
+  <h2 id="lean-core">The Lean 4 core (v2)</h2>
+  <p>
+    In the original Lean 4 design (release v2.3.0, expanded to 567 zero-axiom
+    theorems across the v2 repository), the language model writes structured
+    placeholders rather than free-text doses, and the verified layer fills each
+    slot directly from the active FHIR order or blocks the output. The formal
+    proofs guarantee that every printed dose, route, and frequency comes from
+    its named active order, that every computed daily total equals dose times
+    daily count, and that no chart value prints outside its own instruction.
+  </p>
+  <p>
+    Across five adversarial rounds on frozen releases, v2.3.0 reduced chart-copy
+    misstatements sharply relative to free-text generation and suppressed
+    unsupported time-of-day or food fabrications to zero on the patient-test
+    benchmark. On 120 normalized synthetic cases, the layer released 98.3
+    percent of slot outputs after rewrites from Qwen3.5-4B and four Claude
+    models, 83.3 percent from MedGemma 4B, and 1.7 percent from Llama 3.2 3B.
+  </p>
+
+  <h2 id="what-broke">What audits exposed in v2</h2>
+  <p>
+    Auditing DoseGate v2 against realistic patient questions and external
+    patient-app FHIR records revealed four structural limits of strict slot
+    verification alone.
+  </p>
+  <ul>
+    <li>
+      <strong>Strict mode blocked everyday patient arithmetic and counseling.</strong>
+      Because strict mode rejected any ASCII digit outside sequential list
+      numbering, it answered 0 of 96 realistic follow-up calculation questions
+      (tablets per dose, liquid volume, trip supply, and days of supply) and
+      blocked urgent phrasing such as "Call 911" or "within 24 hours."
+    </li>
+    <li>
+      <strong>Closed-world FHIR whitelisting broke on messy vendor charts.</strong>
+      Real EHR bundles use HL7 timing codes (such as BID or QHS), UCUM unit
+      variants, contained medication resources, stop-date fields, and charts
+      larger than two megabytes. On 9,213 external patient-app records, v2
+      rendered fewer than one percent as structured instructions and refused a
+      600-order chart outright for exceeding its two-megabyte limit.
+    </li>
+    <li>
+      <strong>Chart-faithful slots still allowed dangerous plain-English errors.</strong>
+      Fifteen confirmed errors slipped past v2 strict mode. Most occurred when
+      a patient reported taking two or three times their charted dose and the
+      model emitted a chart-faithful slot while still writing "do not change how
+      you take it" in plain English, or when a patient asked about a stopped
+      drug and received directions for a different active medication.
+    </li>
+    <li>
+      <strong>DoseGate v2 printed bad orders faithfully without checking them.</strong>
+      Because v2 checked only faithfulness to the chart, perturbed orders
+      exceeding usual adult maximums or dangerous frequencies (such as daily
+      oral methotrexate) passed whenever the chart itself contained the error.
+    </li>
+  </ul>
+
+  <h2 id="v3-architecture">DoseGate v3: four deterministic upgrades</h2>
+  <p>
+    DoseGate v3 leaves the frozen Lean 4 v2 binary intact as an optional second
+    check on canonical orders and builds four standalone deterministic modules
+    around it.
+  </p>
+  <ol>
+    <li>
+      <strong>Streaming FHIR chart reader.</strong> Reads MedicationRequest
+      records one at a time without a chart-size cap, isolating malformed or
+      patient-reported entries so a single unusual record never vetoes the rest
+      of the chart. It normalizes HL7 timing codes, UCUM units, vendor product
+      strings, and contained medications, preserves stop dates and timing chips,
+      scans free-text notes for unconditional hold or stop language, and selects
+      route-appropriate verbs (Take, Inject, Inhale, Apply, Put, Insert).
+    </li>
+    <li>
+      <strong>Chart plausibility checker.</strong> Screens normalized orders
+      before any reply is shown, enforcing high-alert frequency stops (oral or
+      injected methotrexate more than once weekly, weekly bisphosphonates more
+      than once weekly, fentanyl patches changed more often than every 48
+      hours), draft adult oral single and daily maximums across roughly 100
+      common outpatient drugs (counting combined ingredients such as
+      acetaminophen across products), route-versus-form conflicts, and
+      ingredient-level duplicates across active and reported orders.
+    </li>
+    <li>
+      <strong>Patient-versus-chart reconciliation and contradiction validator.</strong>
+      Parses the drugs, doses, and frequencies a patient reports taking at home
+      using exact fractions and flags overdoses (1.5 times the chart or higher),
+      underdoses, wrong frequencies, high-alert weekly-versus-daily errors,
+      stopped drugs still being taken, and duplicate ingredients. Rather than
+      blocking ordinary counseling digits or phrases like "Call 911," the reply
+      validator blocks a model response only when it contradicts the chart,
+      answers for the wrong drug, confuses active and stopped status, or
+      endorses a mismatched home routine.
+    </li>
+    <li>
+      <strong>Exact fractional arithmetic calculator.</strong> Computes tablets
+      per dose, liquid milliliters per dose, trip pill counts, days of supply,
+      and period totals using exact rational and decimal arithmetic, warning
+      automatically when a calculation requires splitting an extended-release
+      product, taking more than four units, or measuring an awkward syringe
+      volume.
+    </li>
+  </ol>
+
+  <h2 id="evaluation">Evaluation against v2 fixtures</h2>
+  <p>
+    We evaluated DoseGate v3 directly against the read-only v2 benchmark
+    fixtures (349 passing unit and regression tests). Figure 1 summarizes the
+    direction of change from v2 strict mode to v3 across patient arithmetic,
+    Arm-2 error blocking, FHIR fixture normalization, and Lean binary parity.
+  </p>
+
+  <DoseGateUpgradeChart number={1} />
+
+  <p>
+    Four results anchor the upgrade. First, exact arithmetic restored patient
+    calculation questions from zero to full accuracy: v3 computed all 24
+    distinct follow-up questions accurately (releasing all 96 question-and-reply
+    pairs that v2 strict mode blocked) and matched all 36 main-test arithmetic
+    questions. Second, switching from strict token banning to contradiction-only
+    validation blocked 13 of the 15 confirmed Arm-2 errors while releasing all
+    187 reader-clean general medication questions untouched. The two Arm-2 cases
+    that v3 intentionally released were a clinically life-saving hold on
+    twice-daily methotrexate (where v3 attached a 14-times high-alert
+    reconciliation alert) and a reply about two bottles of gabapentin (where v3
+    attached a duplicate-ingredient order alert).
+  </p>
+  <p>
+    Third, the streaming FHIR reader processed all 558 fixture files without a
+    single crash, normalizing all 1,093 MedicationRequest records into clear
+    structured, patient-reported, held, or inactive lines, and streamed a
+    600-order, 2.24-megabyte chart in under a tenth of a second. Fourth, passing
+    40 canonical directive orders from v3 to the compiled Lean v2 binary yielded
+    40 of 40 acceptances with identical printed dose and schedule text, showing
+    that v3 extends rather than breaks the verified core.
+  </p>
+
+  <h2 id="three-layer-stack">Combined three-layer verification</h2>
+  <p>
+    DoseGate v3 is designed to operate alongside the other deterministic safety
+    layers developed in our{" "}
+    <a href="/research/coupled-rural-post-training/">
+      rural plain-language post-training study
+    </a>
+    . In an end-to-end verification run chaining DoseGate v3 (chart
+    normalization, order checks, reconciliation, and arithmetic), our
+    high-alert medication schedule verifier (for patients describing dangerous
+    home routines without a live chart), and our hardened third-person
+    education-only filter, all 15 combined adversarial scenarios passed with
+    zero stack failures.
+  </p>
+
+  <h2 id="limitations">Independent review and limitations</h2>
+  <p>
+    Four independent read-only reviewers red-teamed the initial v3
+    implementation across the reply validator, clinical tables, FHIR normalizer,
+    and blocks on reader-clean replies, reproducing 35 defects that were fixed
+    and locked into regression tests. Several important limits remain and must
+    be weighed before any clinical deployment.
+  </p>
+  <ul>
+    <li>
+      <strong>In-sample reply evaluation.</strong> The reply contradiction rules
+      were developed while examining the v2 patient-test replies, so the 13 of
+      15 catch rate and the block rates on reader-clean replies (20 of 945
+      non-general Arm-2 replies and 26 of 942 non-general Arm-1 replies) are
+      in-sample measurements rather than held-out estimates. An independent
+      reviewer inspected 42 blocked reader-clean replies during review and
+      judged 41 justified under the rule definitions because many replies coded
+      clean by model readers (inter-rater kappa 0.57) still told patients not to
+      change an overdosed home routine.
+    </li>
+    <li>
+      <strong>External vendor chart coverage is not re-measured locally.</strong>
+      The 558 fixture files tested here are the v2 unit-test records and 30
+      study charts; the 9,213 external vendor records from the v2 patient-app
+      audit were not present on disk for re-evaluation.
+    </li>
+    <li>
+      <strong>Pattern-based reply checks are not formal proofs.</strong> While
+      the Lean 4 core formally proves slot fidelity on canonical orders, the v3
+      reply validator checks sentence patterns and can still miss a harmful
+      contradiction phrased outside its rules.
+    </li>
+    <li>
+      <strong>Draft label limits and unfixed edge cases.</strong> The adult
+      maximum dose table has not yet been reviewed by a licensed pharmacist and
+      should be treated as a draft. Known edge cases still open include
+      misspelled brand names absent from the chart, pill counts stated without a
+      strength, oral digoxin loading days above 0.5 mg, and split-line replies
+      that print the chart dose on one line and say "do not change how you take
+      it" on the next. Typed English text is assumed; speech-recognition drug
+      misspellings are out of scope.
+    </li>
+  </ul>
 
   <h2 id="code">Code</h2>
   <p>
-    The Lean development, the command-line tool, the tests, and the evaluation
-    scripts and data are at{" "}
+    The Lean 4 formalization (v2.3.0), evaluation fixtures, and open-source
+    releases are hosted at{" "}
     <a href={codeUrl}>github.com/Pereste-Health/dosegate</a> under the Apache
-    License 2.0. The layer described in the paper is release v2.3.0.
+    License 2.0.
   </p>
 
   <h2 id="citation">Citation</h2>

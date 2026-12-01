@@ -74,10 +74,10 @@ export const researchItems: ResearchItem[] = [
   },
   {
     href: "/research/dosegate/",
-    models: "Qwen3.5-4B · MedGemma 4B · Llama 3.2 3B · four Claude models",
+    models: "Lean 4 · FHIR R4 · Qwen3.5 · Claude · GPT",
     title: "DoseGate",
-    line: "An output layer that fills every dose, route, and frequency directly from the patient's medication orders, or blocks the output.",
-    date: "2026-11-05",
+    line: "A formally verified Lean 4 core paired with a deterministic v3 chart reader, order checker, contradiction validator, and exact pill calculator.",
+    date: "2026-12-01",
     kind: "Paper",
     alt: "A capsule shape picked out in tiles from a field of medicine label words.",
     glyph: "open-capsule",

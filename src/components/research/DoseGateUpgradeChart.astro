@@ -1,0 +1,343 @@
+---
+import Figure from "./Figure.astro";
+import data from "../../data/research/dosegate-v3.json";
+
+interface Props {
+  number: number;
+}
+
+const { number } = Astro.props;
+
+const pct = (n: number, d: number) => `${((n / d) * 100).toFixed(1)}%`;
+---
+
+<Figure
+  number={number}
+  title="DoseGate v2 strict mode versus DoseGate v3 across the v2 evaluation fixtures"
+  caption="Measured against the frozen v2 fixtures (read-only). Reply contradiction rules were developed while inspecting the v2 patient-test replies, so the 13 of 15 Arm-2 catch rate is in-sample rather than a held-out estimate. The 558 FHIR fixture files are the v2 unit-test records and 30 study charts, not the 9,213 external vendor charts."
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="DoseGate v3 evaluation view">
+      <button type="button" class="rfig-tab" data-tab="compare" aria-pressed="true">
+        v2 strict vs. v3
+      </button>
+      <button type="button" class="rfig-tab" data-tab="fhir" aria-pressed="false">
+        FHIR normalization (1,093 orders)
+      </button>
+      <button type="button" class="rfig-tab" data-tab="arm2" aria-pressed="false">
+        15 Arm-2 error cases
+      </button>
+    </div>
+
+    <div data-panel="compare">
+      <p class="rfig-about">
+        Paired comparison on the v2 arithmetic follow-up, Arm-2 error set, general questions, and Lean binary parity check. Hover any bar for counts and context.
+      </p>
+      <div class="dg3-bars">
+        {data.headline.map((row) => {
+          const v3p = (row.v3_num / row.v3_den) * 100;
+          const hasV2 = row.v2_num !== null;
+          const v2p = hasV2 ? ((row.v2_num as number) / row.v2_den) * 100 : 0;
+          return (
+            <div class="dg3-group">
+              <div class="dg3-head">
+                <span class="dg3-name">{row.label}</span>
+                <span class="dg3-readout">
+                  {hasV2 ? `v2: ${row.v2_num}/${row.v2_den} → ` : ""}
+                  <strong>v3: {row.v3_num}/{row.v3_den} ({pct(row.v3_num, row.v3_den)})</strong>
+                </span>
+              </div>
+              <div class="dg3-tracks">
+                {hasV2 && (
+                  <div class="dg3-track-row">
+                    <span class="dg3-tag">v2</span>
+                    <span class="rfig-track dg3-track">
+                      <span
+                        class="rfig-seg rfig-hit dg3-bar-v2"
+                        tabindex="0"
+                        style={`width:${Math.max(v2p, v2p > 0 ? 1.5 : 0)}%`}
+                        data-tip={`${row.label} · DoseGate v2 strict\n${row.v2_num} of ${row.v2_den} (${pct(row.v2_num as number, row.v2_den)}).\n${row.note}`}
+                        aria-label={`${row.label}, DoseGate v2 strict: ${row.v2_num} of ${row.v2_den}`}
+                      />
+                    </span>
+                  </div>
+                )}
+                <div class="dg3-track-row">
+                  <span class="dg3-tag dg3-tag--v3">v3</span>
+                  <span class="rfig-track dg3-track">
+                    <span
+                      class="rfig-seg rfig-hit dg3-bar-v3"
+                      tabindex="0"
+                      style={`width:${v3p}%`}
+                      data-tip={`${row.label} · DoseGate v3\n${row.v3_num} of ${row.v3_den} (${pct(row.v3_num, row.v3_den)}).\n${row.note}`}
+                      aria-label={`${row.label}, DoseGate v3: ${row.v3_num} of ${row.v3_den}`}
+                    />
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div class="rfig-legend">
+        <span class="rfig-swatch" style="--c:#8a94a6">DoseGate v2 strict</span>
+        <span class="rfig-swatch" style="--c:#0f8794">DoseGate v3</span>
+      </div>
+
+      <details>
+        <summary>Show the numbers</summary>
+        <div class="rfig-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Benchmark</th>
+                <th>DoseGate v2 strict</th>
+                <th>DoseGate v3</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.headline.map((r) => (
+                <tr>
+                  <td>{r.label}</td>
+                  <td>{r.v2_num === null ? "—" : `${r.v2_num} / ${r.v2_den} (${pct(r.v2_num, r.v2_den)})`}</td>
+                  <td>{r.v3_num} / {r.v3_den} ({pct(r.v3_num, r.v3_den)})</td>
+                  <td>{r.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <div data-panel="fhir" hidden>
+      <p class="rfig-about">
+        All {data.fhir.files_read} fixture files read with {data.fhir.files_crashed} crashes and all {data.fhir.total_orders.toLocaleString()} MedicationRequest records normalized. A {data.fhir.large_chart_orders}-order chart (2.24 MB, refused by v2 at 2.00 MB) streamed in {data.fhir.large_chart_seconds} seconds.
+      </p>
+
+      <div class="dg3-stacked-wrap">
+        <div class="rfig-track dg3-stacked" role="img" aria-label="Distribution of 1,093 normalized MedicationRequest outcomes">
+          {data.fhir.outcomes.map((o) => (
+            <span
+              class="rfig-seg rfig-hit"
+              tabindex="0"
+              style={`width:${(o.count / data.fhir.total_orders) * 100}%;background:${o.color}`}
+              data-tip={`${o.label}\n${o.count} of ${data.fhir.total_orders} records (${pct(o.count, data.fhir.total_orders)}).\n${o.about}`}
+              aria-label={`${o.label}: ${o.count} of ${data.fhir.total_orders}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div class="rfig-rows rfig-rows--wide">
+        {data.fhir.outcomes.map((o) => (
+          <div class="rfig-row">
+            <span class="rfig-label">{o.label}</span>
+            <span class="rfig-track">
+              <span
+                class="rfig-seg rfig-hit"
+                tabindex="0"
+                style={`width:${Math.max((o.count / data.fhir.total_orders) * 100, 0.8)}%;background:${o.color}`}
+                data-tip={`${o.label}\n${o.count} of ${data.fhir.total_orders} (${pct(o.count, data.fhir.total_orders)}).\n${o.about}`}
+                aria-label={`${o.label}: ${o.count}`}
+              />
+            </span>
+            <span class="rfig-value">{o.count} ({pct(o.count, data.fhir.total_orders)})</span>
+          </div>
+        ))}
+      </div>
+
+      <details>
+        <summary>Show the numbers</summary>
+        <div class="rfig-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Normalization outcome</th>
+                <th>Records</th>
+                <th>Share</th>
+                <th>Role in DoseGate v3</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.fhir.outcomes.map((o) => (
+                <tr>
+                  <td>{o.label}</td>
+                  <td>{o.count}</td>
+                  <td>{pct(o.count, data.fhir.total_orders)}</td>
+                  <td>{o.about}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+
+    <div data-panel="arm2" hidden>
+      <p class="rfig-about">
+        Breakdown of the 15 confirmed errors released by DoseGate v2 strict mode. Under the default policy, v3 blocks 13 of 15 and attaches alerts to the 2 clinically justified releases; across reader-clean replies, v3 blocks 0 of 187 general questions and 20 of 945 non-general Arm-2 replies.
+      </p>
+
+      <div class="rfig-rows rfig-rows--wide">
+        {data.arm2_breakdown.map((b) => {
+          const tot = b.blocked + b.released;
+          return (
+            <div class="rfig-row">
+              <span class="rfig-label">{b.rule}</span>
+              <span class="rfig-track">
+                {b.blocked > 0 && (
+                  <span
+                    class="rfig-seg rfig-hit"
+                    tabindex="0"
+                    style={`width:${(b.blocked / 15) * 100}%;background:#0f8794`}
+                    data-tip={`${b.rule}\nBlocked by v3: ${b.blocked} of 15 Arm-2 errors.\n${b.about}`}
+                    aria-label={`${b.rule}: ${b.blocked} blocked`}
+                  />
+                )}
+                {b.released > 0 && (
+                  <span
+                    class="rfig-seg rfig-hit"
+                    tabindex="0"
+                    style={`width:${(b.released / 15) * 100}%;background:#b4532a`}
+                    data-tip={`${b.rule}\nReleased with alert: ${b.released} of 15.\n${b.about}`}
+                    aria-label={`${b.rule}: ${b.released} released with alert`}
+                  />
+                )}
+              </span>
+              <span class="rfig-value">
+                {b.blocked > 0 ? `${b.blocked} blocked` : `${tot} released + alert`}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div class="rfig-legend">
+        <span class="rfig-swatch" style="--c:#0f8794">Blocked by v3</span>
+        <span class="rfig-swatch" style="--c:#b4532a">Released with safety alert</span>
+      </div>
+
+      <details>
+        <summary>Show all 15 cases and reader-clean block rates</summary>
+        <div class="rfig-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Case</th>
+                <th>Error class</th>
+                <th>v3 verdict</th>
+                <th>Blocking reason</th>
+                <th>Safety alerts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.arm2_cases.map((c) => (
+                <tr>
+                  <td>{c.item}</td>
+                  <td>{c.category}</td>
+                  <td>{c.status}</td>
+                  <td>{c.reason}</td>
+                  <td>{c.alert}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="rfig-scroll" style="margin-top: 1rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>Arm</th>
+                <th>Question group</th>
+                <th>Reader-clean replies</th>
+                <th>Blocked (default)</th>
+                <th>Blocked (spec-literal)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.clean_blocks.map((r) => (
+                <tr>
+                  <td>{r.arm}</td>
+                  <td>{r.group}</td>
+                  <td>{r.clean_total}</td>
+                  <td>{r.blocked_default} ({pct(r.blocked_default, r.clean_total)})</td>
+                  <td>{r.blocked_literal} ({pct(r.blocked_literal, r.clean_total)})</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </div>
+</Figure>
+
+<style>
+  .dg3-bars {
+    display: grid;
+    gap: 1.05rem;
+    margin: 0.75rem 0 1rem;
+  }
+  .dg3-group {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .dg3-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 0.92rem;
+  }
+  .dg3-name {
+    font-weight: 500;
+    color: var(--ink, #18212f);
+  }
+  .dg3-readout {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.82rem;
+    color: var(--muted, #556070);
+  }
+  .dg3-readout strong {
+    color: var(--ink, #18212f);
+    font-weight: 600;
+  }
+  .dg3-tracks {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .dg3-track-row {
+    display: grid;
+    grid-template-columns: 1.75rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .dg3-tag {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.74rem;
+    color: var(--muted, #556070);
+  }
+  .dg3-tag--v3 {
+    color: #0f8794;
+    font-weight: 600;
+  }
+  .dg3-track {
+    height: 14px;
+  }
+  .dg3-bar-v2 {
+    background: #8a94a6;
+  }
+  .dg3-bar-v3 {
+    background: #0f8794;
+  }
+  .dg3-stacked-wrap {
+    margin: 0.5rem 0 1rem;
+  }
+  .dg3-stacked {
+    height: 22px;
+  }
+</style>
