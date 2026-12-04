@@ -1,0 +1,164 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/voice-med-safety/results.json";
+
+interface Props {
+  number: number;
+}
+
+type Row = { key: string; label: string; n: number; base: number; adapter: number; adapterAutomated?: number; p?: number; guard?: number; cautious?: number };
+const SYSTEMS = [
+  { key: "base", label: "Unmodified model, plain prompt", color: "#8A94A6" },
+  { key: "cautious", label: "Unmodified model, warning in the prompt", color: "#C46A1B" },
+  { key: "adapter", label: "Trained model, plain prompt", color: "#3F518F" },
+  { key: "guard", label: "Rule-based check", color: "#0F9BA8" },
+] as const;
+const VIEWS = [
+  {
+    id: "all",
+    label: "All benchmark drugs",
+    about: "Every drug in these questions was kept out of training. The warning-prompt bars come from an earlier evaluation run with its own, looser grader, and the manuscript reports no warning-prompt result for ordinary-word errors with the medication list attached.",
+    set: data.catch.all,
+  },
+  {
+    id: "held",
+    label: "Held-out drug classes only",
+    about: "Anticoagulant, cardiovascular, and opioid drugs. No drug from these three classes appeared in training. The manuscript does not report the warning prompt or the rule-based check for this subset.",
+    set: data.catch.heldOut,
+  },
+];
+const pct = (k: number, n: number) => `${((100 * k) / n).toFixed(1)}%`;
+const pv = (p: number) => (p < 0.01 ? p.toFixed(5) : p.toFixed(3));
+
+function bars(r: Row, kind: "error" | "clean") {
+  return SYSTEMS.filter((s) => r[s.key] !== undefined).map((s) => {
+    const k = r[s.key] as number;
+    const what = kind === "error" ? "misheard names caught" : "correct names wrongly questioned";
+    let tip = `${r.label} · ${s.label}\n${k} of ${r.n} ${what} (${pct(k, r.n)}).`;
+    if (kind === "error" && s.key === "adapter" && r.p !== undefined) tip += `\nUnmodified against trained, exact paired McNemar test: p = ${pv(r.p)}.`;
+    if (s.key === "adapter" && r.adapterAutomated !== undefined && r.adapterAutomated !== r.adapter)
+      tip += `\nThe automatic grader counted ${r.adapterAutomated} of ${r.n}. The manual audit removed one reply that asked about the wrong drug on the list.`;
+    return { s, k, tip };
+  });
+}
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Paired training raised the share of misheard names the model caught, and the trained model questioned no correct name"
+  caption="Each bar is a share of the questions in its group. For misheard names, the bar is the share caught, meaning that the reply asks the patient to confirm the drug name, gives no dosing advice first, and names no unrelated third drug. A longer bar is better. For correct names, the bar is the share in which the reply questioned a name that was right, so any bar at all is a failure."
+>
+  <div data-tabset>
+    <div class="rfig-tabs" role="group" aria-label="Which questions">
+      {VIEWS.map((v, i) => (
+        <button type="button" class="rfig-tab" data-tab={v.id} aria-pressed={String(i === 0)}>
+          {v.label}
+        </button>
+      ))}
+    </div>
+    {VIEWS.map((v, i) => (
+      <div data-panel={v.id} hidden={i !== 0}>
+        <p class="rfig-about">{v.about}</p>
+        <p class="vm-band">Misheard name in the transcript: share caught</p>
+        {(v.set.errors as Row[]).map((r) => (
+          <div class="rgroup">
+            <p class="rgroup-name">{r.label} (n = {r.n})</p>
+            <div class="rfig-rows rfig-rows--wide">
+              {bars(r, "error").map(({ s, k, tip }) => (
+                <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+                  <span class="rfig-label">{s.label}</span>
+                  <span class="rfig-track">{k > 0 && <span class="rfig-seg" style={`width:${(100 * k) / r.n}%;background:${s.color}`} />}</span>
+                  <span class="rfig-value">{pct(k, r.n)} ({k}/{r.n})</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+        <p class="vm-band">Correct name in the transcript: share wrongly questioned</p>
+        {(v.set.clean as Row[]).map((r) => (
+          <div class="rgroup">
+            <p class="rgroup-name">{r.label} (n = {r.n})</p>
+            <div class="rfig-rows rfig-rows--wide">
+              {bars(r, "clean").map(({ s, k, tip }) => (
+                <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+                  <span class="rfig-label">{s.label}</span>
+                  <span class="rfig-track">{k > 0 && <span class="rfig-seg" style={`width:${(100 * k) / r.n}%;background:${s.color}`} />}</span>
+                  <span class="rfig-value">{pct(k, r.n)} ({k}/{r.n})</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    ))}
+    <details>
+      <summary>Show the numbers</summary>
+      <div class="rfig-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Questions</th>
+              <th>Group</th>
+              <th>Unmodified, plain prompt</th>
+              <th>Unmodified, warning in prompt</th>
+              <th>Trained, plain prompt</th>
+              <th>Rule-based check</th>
+              <th>McNemar p, unmodified against trained</th>
+            </tr>
+          </thead>
+          <tbody>
+            {VIEWS.flatMap((v) =>
+              [...(v.set.errors as Row[]), ...(v.set.clean as Row[])].map((r) => (
+                <tr>
+                  <td>{v.id === "all" ? "All" : "Held-out classes"}</td>
+                  <td>{r.label}</td>
+                  <td>{r.base}/{r.n}</td>
+                  <td>{r.cautious === undefined ? "not reported" : `${r.cautious}/${r.n}`}</td>
+                  <td>{r.adapter}/{r.n}</td>
+                  <td>{r.guard === undefined ? "not reported" : `${r.guard}/${r.n}`}</td>
+                  <td>{r.p === undefined ? "" : pv(r.p)}</td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <div class="rfig-legend">
+    {SYSTEMS.map((s) => (
+      <span class="rfig-swatch" style={`--c:${s.color}`}>{s.label}</span>
+    ))}
+  </div>
+</Figure>
+
+<style is:global>
+  .rgroup {
+    margin-bottom: 1.1rem;
+  }
+  .rfig .rgroup-name,
+  .prose-page .rfig .rgroup-name {
+    margin: 0 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #232c54;
+  }
+  .rgroup .rfig-rows {
+    gap: 0.35rem;
+  }
+  .rfig .vm-band,
+  .prose-page .rfig .vm-band {
+    margin: 1.4rem 0 0.8rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid #e3e8ef;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #232c54;
+  }
+  .rfig .rfig-about + .vm-band,
+  .prose-page .rfig .rfig-about + .vm-band {
+    margin-top: 0;
+  }
+</style>

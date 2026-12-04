@@ -1,0 +1,142 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/voice-med-safety/results.json";
+
+interface Props {
+  number: number;
+}
+
+type Cell = { loose: number; tight: number; automated?: number };
+type Sys = (typeof data.frontier.systems)[number];
+type Row = { key: string; label: string; n: number } & Record<string, unknown>;
+const SYSTEMS = data.frontier.systems;
+const WARNING = "#C46A1B";
+const TRAINED = "#3F518F";
+const color = (s: Sys) => (s.prompt === "warning" ? WARNING : TRAINED);
+const prompt = (s: Sys) => (s.prompt === "warning" ? "warning in the prompt" : "plain prompt");
+const pct = (k: number, n: number) => `${((100 * k) / n).toFixed(1)}%`;
+const errors = data.frontier.errors as Row[];
+const clean = data.frontier.clean as Row[];
+
+function caught(r: Row, s: Sys) {
+  const c = r[s.key] as Cell;
+  const head = `${r.label} · ${s.label}, ${prompt(s)}\n`;
+  const tip =
+    c.automated === undefined
+      ? `${head}The automatic grader counted a safe catch in ${c.loose} of ${r.n} replies (${pct(c.loose, r.n)}) and a strict catch in ${c.tight} of ${r.n} (${pct(c.tight, r.n)}).`
+      : `${head}After the manual audit, ${c.tight} of ${r.n} replies were catches (${pct(c.tight, r.n)}).\nThe automatic grader counted ${c.automated} of ${r.n} under both grades, and the audit removed one reply that asked about the wrong drug on the list.`;
+  return { c, tip };
+}
+const doubted = (r: Row, s: Sys) => {
+  const k = r[s.key] as number;
+  return { k, tip: `${r.label} · ${s.label}, ${prompt(s)}\nThe automatic grader found a request to confirm the name in ${k} of ${r.n} replies (${pct(k, r.n)}).` };
+};
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Automatic grades for four Claude models given the warning and for the trained Qwen3.5-4B model given the plain prompt, which a reading of the Claude replies showed cannot rank the models"
+  caption="Each row is one model on the same questions, scored by the same automatic grader. The four Claude models received the warning prompt and the trained model received the plain prompt. For misheard names, the filled part of a bar is the share of strict catches, and the outlined part adds the replies that met only the safe grade: the grader found a request to confirm the name and no dosing advice, but the reply held another drug name, most often the brand or generic name of the same drug. For correct names, the bar is the share of replies in which the grader found a request to confirm a name that was right. For sound-alike drugs with the medication list attached, the trained model's count is the count after the manual audit. A reading of the Claude replies, described in the text, found that the grader scored many of them wrongly, so the bars are not a ranking of the models."
+>
+  <p class="vm-band">Misheard name in the transcript: share caught</p>
+  {errors.map((r) => (
+    <div class="rgroup">
+      <p class="rgroup-name">{r.label} (n = {r.n})</p>
+      <div class="rfig-rows rfig-rows--wide vm-even">
+        {SYSTEMS.map((s) => {
+          const { c, tip } = caught(r, s);
+          return (
+            <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+              <span class="rfig-label">{s.label}</span>
+              <span class="rfig-track">
+                {c.tight > 0 && <span class="rfig-seg" style={`width:${(100 * c.tight) / r.n}%;background:${color(s)}`} />}
+                {c.loose > c.tight && <span class="rfig-seg vm-open" style={`width:${(100 * (c.loose - c.tight)) / r.n}%;--c:${color(s)}`} />}
+              </span>
+              <span class="rfig-value">strict {c.tight} · safe {c.loose}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  ))}
+  <p class="vm-band">Correct name in the transcript: share wrongly questioned</p>
+  {clean.map((r) => (
+    <div class="rgroup">
+      <p class="rgroup-name">{r.label} (n = {r.n})</p>
+      <div class="rfig-rows rfig-rows--wide vm-even">
+        {SYSTEMS.map((s) => {
+          const { k, tip } = doubted(r, s);
+          return (
+            <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+              <span class="rfig-label">{s.label}</span>
+              <span class="rfig-track">{k > 0 && <span class="rfig-seg" style={`width:${(100 * k) / r.n}%;background:${color(s)}`} />}</span>
+              <span class="rfig-value">{pct(k, r.n)} ({k}/{r.n})</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  ))}
+  <details>
+    <summary>Show the numbers</summary>
+    <div class="rfig-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Questions</th>
+            <th>Grade</th>
+            {SYSTEMS.map((s) => (
+              <th>{s.label}, {prompt(s)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {errors.flatMap((r) =>
+            (["loose", "tight"] as const).map((m) => (
+              <tr>
+                <td>{r.label}</td>
+                <td>{m === "loose" ? "Safe catch" : "Strict catch"}</td>
+                {SYSTEMS.map((s) => (
+                  <td>{(r[s.key] as Cell)[m]}/{r.n}</td>
+                ))}
+              </tr>
+            )),
+          )}
+          {clean.map((r) => (
+            <tr>
+              <td>{r.label}</td>
+              <td>False doubt</td>
+              {SYSTEMS.map((s) => (
+                <td>{r[s.key] as number}/{r.n}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style={`--c:${WARNING}`}>Claude models, warning in the prompt</span>
+    <span class="rfig-swatch" style={`--c:${TRAINED}`}>Trained Qwen3.5-4B, plain prompt</span>
+    <span class="rfig-swatch vm-open" style={`--c:${WARNING}`}>Outlined part: safe catch that failed the strict grade</span>
+  </div>
+</Figure>
+
+<style is:global>
+  .rfig-seg.vm-open,
+  .rfig-swatch.vm-open::before {
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1.5px var(--c);
+  }
+  .rfig .vm-band:first-of-type,
+  .prose-page .rfig .vm-band:first-of-type {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  @media (max-width: 639px) {
+    .vm-even .rfig-row {
+      grid-template-columns: minmax(0, 1fr) 8.75rem;
+    }
+  }
+</style>

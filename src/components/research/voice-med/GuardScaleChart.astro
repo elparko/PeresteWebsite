@@ -1,0 +1,85 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/voice-med-safety/results.json";
+
+interface Props {
+  number: number;
+}
+
+type Row = { key: string; label: string; k: number; n: number; ci: number[] };
+const g = data.guardScale;
+const COLOR = "#0F9BA8";
+const pct = (x: number) => `${(100 * x).toFixed(2)}%`;
+const share = (r: { k: number; n: number }) => pct(r.k / r.n);
+const interval = (r: Row) => `${pct(r.ci[0])} to ${r.k < r.n && r.ci[1] > 0.9999 ? "above 99.99%" : pct(r.ci[1])}`;
+const tip = (group: string, r: Row) =>
+  `${group} · ${r.label}\n${r.k} of ${r.n} flagged (${share(r)}).\nThe exact 95% confidence interval is ${interval(r)}.`;
+const GROUPS = [
+  ...g.flagWanted.map((x) => ({ ...x, band: "A flag is the right response: share flagged" })),
+  { ...g.flagUnwanted, band: "Nothing is wrong, so any flag is an error: share flagged" },
+];
+const withList = { ...g.soundAlikeWithList, label: "Medication list attached, all three kinds of list" } as Row;
+---
+
+<Figure
+  number={Astro.props.number}
+  title="On 5,779 constructed cases, the rebuilt rule-based check flagged none of 2,069 cases with nothing wrong and missed sound-alike swaps mainly when it had no medication list"
+  caption={`Each bar is the share of cases in its group that the check flagged. In the upper groups a flag is the right response, so a longer bar is better. In the last group nothing is wrong, so any bar is a failure. With a medication list attached, the check flagged ${withList.k} of ${withList.n} sound-alike swaps (${share(withList)}), and the figure splits those cases by what the list held. The counts pool the benchmark's test and training splits, because the check has no trained parameters.`}
+>
+  {GROUPS.map((x, i) => (
+    <>
+      {(i === 0 || x.band !== GROUPS[i - 1].band) && <p class="vm-band">{x.band}</p>}
+      <div class="rgroup">
+        <p class="rgroup-name">{x.group}</p>
+        <div class="rfig-rows rfig-rows--wide vm-even">
+          {(x.rows as Row[]).map((r) => (
+            <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip(x.group, r)} aria-label={tip(x.group, r)}>
+              <span class="rfig-label">{r.label}</span>
+              <span class="rfig-track">{r.k > 0 && <span class="rfig-seg" style={`width:${(100 * r.k) / r.n}%;background:${COLOR}`} />}</span>
+              <span class="rfig-value">{share(r)} ({r.k}/{r.n})</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  ))}
+  <details>
+    <summary>Show the numbers</summary>
+    <div class="rfig-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Cases</th>
+            <th>Condition</th>
+            <th>Flagged</th>
+            <th>Share</th>
+            <th>Exact 95% confidence interval</th>
+          </tr>
+        </thead>
+        <tbody>
+          {GROUPS.flatMap((x) =>
+            [...(x.rows as Row[]), ...(x.group === "Sound-alike drug swap" ? [withList] : [])].map((r) => (
+              <tr>
+                <td>{x.group}</td>
+                <td>{r.label}</td>
+                <td>{r.k}/{r.n}</td>
+                <td>{share(r)}</td>
+                <td>{interval(r)}</td>
+              </tr>
+            )),
+          )}
+          <tr>
+            <td>{g.flagUnwanted.group}</td>
+            <td>All six groups together</td>
+            <td>{g.flagUnwanted.total.k}/{g.flagUnwanted.total.n}</td>
+            <td>{share(g.flagUnwanted.total)}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <div class="rfig-legend">
+    <span class="rfig-swatch" style={`--c:${COLOR}`}>Rule-based check, version 2</span>
+  </div>
+</Figure>

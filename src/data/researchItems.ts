@@ -9,15 +9,26 @@ export interface ResearchItem {
   alt?: string;
   /* The animated text-art piece for the tile, with `alt` as its label. `image` is the still
      shown when scripts are off. */
-  glyph?: "open-capsule" | "dose-steps" | "atlas-units" | "atlas-kinds" | "advice-reply" | "advice-seam" | "dose-probe" | "looped-passes" | "cue-shift" | "danger-control";
+  glyph?: "open-capsule" | "dose-steps" | "atlas-units" | "atlas-kinds" | "advice-reply" | "advice-seam" | "dose-probe" | "looped-passes" | "cue-shift" | "danger-control" | "misheard-name";
   /* A second piece under review: the research index shows it in place of `glyph`. */
-  glyphIndex?: "open-capsule" | "dose-steps" | "atlas-units" | "atlas-kinds" | "advice-reply" | "advice-seam" | "dose-probe" | "looped-passes" | "cue-shift" | "danger-control";
+  glyphIndex?: "open-capsule" | "dose-steps" | "atlas-units" | "atlas-kinds" | "advice-reply" | "advice-seam" | "dose-probe" | "looped-passes" | "cue-shift" | "danger-control" | "misheard-name";
   altIndex?: string;
 }
 
 /* The published research, newest first. One list feeds the home page band and
    the research index, so the two never disagree. */
 export const researchItems: ResearchItem[] = [
+  {
+    href: "/research/misheard-and-unquestioned/",
+    models: "Whisper (small, large-v3-turbo) · Qwen3.5-4B · Qwen3-8B",
+    title: "Misheard and unquestioned: one model rarely stops to confirm a misheard drug name until trained to ask",
+    line: "Without the patient's medication list, whisper-small recognized 39.2% to 46.7% of spoken drug names, and unmodified Qwen3.5-4B caught none of 20 sound-alike drug swaps under strict grading when it had no medication list. Training on 360 matched pairs raised that to 16 of 20, with no correct name questioned in 60.",
+    date: "2026-12-04",
+    kind: "Study",
+    image: "/images/research/tile-voice-med-safety.svg",
+    alt: "Two rows of letter tiles. The top row spells the drug the patient said, such as hydralazine, and the bottom row spells the transcript, such as hydroxyzine, with the misheard letters in amber. Below them the model's reply changes from an answer to a question about the name on the bottle.",
+    glyph: "misheard-name",
+  },
   {
     href: "/research/coupled-rural-post-training/",
     models: "Qwen3.5 (4B, 9B) · Gemma 3 (4B, 12B) · Claude 5.5",

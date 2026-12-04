@@ -1,0 +1,144 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/voice-med-safety/results.json";
+
+interface Props {
+  number: number;
+}
+
+const s = data.steering;
+const INK = "#232C54", SLATE = "#64748B", TEAL = "#0F8794";
+const X0 = 52, X1 = 408, Y0 = 262, STEP = 27;
+const y = (v: number) => Y0 - v * STEP;
+const sx = (i: number) => 84 + i * 45;
+const RX = 348;
+const mean = s.random.reduce((a, b) => a + b, 0) / s.random.length;
+const lo = Math.min(...s.random), hi = Math.max(...s.random);
+const byValue = [...new Set(s.random)].sort((a, b) => a - b).map((v) => ({ v, n: s.random.filter((r) => r === v).length }));
+const fmt = (v: number) => (v === 0 ? "0" : v.toFixed(2));
+const summary = `Sound-alike drug swaps caught out of 8 on the unmodified model as the adjustment along the conflict direction gets stronger: ${s.sweep.map((r) => `${r.caught} at strength ${fmt(r.scale)}`).join(", ")}. Ten random directions at strength 0.10 caught ${lo} to ${hi}, mean ${mean.toFixed(1)}. The trained model caught ${s.adapterCaught} of the same 8 with no adjustment.`;
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Adding the direction that separates swapped from correct names caught no more swaps than adding random directions"
+  caption={`Each point is the number of the 8 held-out sound-alike swaps, asked without a medication list, that the unmodified model caught (it asked to confirm the name and gave no dosing advice) while its layer ${s.layer} activations were adjusted. The conflict direction is the difference between the model's average activations on swapped names and on correct names. Strength is a fraction of the typical size of those activations. Higher is better.`}
+  hint={false}
+>
+  <svg class="vm-svg" viewBox="0 0 420 322" role="group" aria-label={summary}>
+    <g stroke={INK} stroke-width="1.75" fill="none">
+      <line x1={X0} y1={y(8) - 8} x2={X0} y2={Y0} />
+      <line x1={X0} y1={Y0} x2={X1} y2={Y0} />
+      {[0, 2, 4, 6, 8].map((v) => <line x1={X0 - 6} y1={y(v)} x2={X0} y2={y(v)} />)}
+      {s.sweep.map((_, i) => <line x1={sx(i)} y1={Y0} x2={sx(i)} y2={Y0 + 6} />)}
+      <line x1={RX} y1={Y0} x2={RX} y2={Y0 + 6} />
+    </g>
+    <g class="vm-tick" text-anchor="end">
+      {[0, 2, 4, 6, 8].map((v) => <text x={X0 - 10} y={y(v) + 4}>{v}</text>)}
+    </g>
+    <g class="vm-tick" text-anchor="middle">
+      {s.sweep.map((r, i) => <text x={sx(i)} y={Y0 + 20}>{fmt(r.scale)}</text>)}
+      <text x={RX} y={Y0 + 20}>0.10</text>
+    </g>
+    <g class="vm-axis" text-anchor="middle">
+      <text x={sx(2)} y={Y0 + 40}>Conflict direction,</text>
+      <text x={sx(2)} y={Y0 + 54}>by strength</text>
+      <text x={RX} y={Y0 + 40}>10 random directions</text>
+      <text x={RX} y={Y0 + 54}>(mean {mean.toFixed(1)})</text>
+      <text transform={`translate(15 ${y(4)}) rotate(-90)`}>Swaps caught (of 8)</text>
+    </g>
+
+    <line x1={X0} y1={y(s.adapterCaught)} x2={X1} y2={y(s.adapterCaught)} stroke={TEAL} stroke-width="1.5" stroke-dasharray="5 4" />
+    <text class="vm-label" x={X1} y={y(s.adapterCaught) - 8} text-anchor="end" fill={TEAL}>Trained model, no adjustment: {s.adapterCaught} of 8</text>
+
+    <polyline points={s.sweep.map((r, i) => `${sx(i)},${y(r.caught)}`).join(" ")} fill="none" stroke={INK} stroke-width="2" />
+    {s.sweep.map((r, i) => {
+      const tip = `Conflict direction at strength ${fmt(r.scale)}\n${r.caught} of ${r.n} swaps caught.\n${r.cleanDoubt} of ${r.cleanN} correct names wrongly questioned.\n${r.control} of ${r.controlN} control questions caught.`;
+      return (
+        <g class="rfig-hit" tabindex="0" role="img" data-tip={tip} aria-label={tip}>
+          <circle cx={sx(i)} cy={y(r.caught)} r="12" fill="transparent" />
+          <circle cx={sx(i)} cy={y(r.caught)} r="5" fill={INK} />
+        </g>
+      );
+    })}
+
+    {byValue.map(({ v, n }) => {
+      const tip = `Random directions at strength 0.10\n${n} of ${s.random.length} directions caught ${v} of 8 swaps.\nNone of the 10 caught a control question.`;
+      return (
+        <g class="rfig-hit" tabindex="0" role="img" data-tip={tip} aria-label={tip}>
+          <rect x={RX - (n * 11) / 2 - 4} y={y(v) - 11} width={n * 11 + 8} height="22" fill="transparent" />
+          {Array.from({ length: n }, (_, k) => (
+            <rect x={RX - ((n - 1) * 11) / 2 + k * 11 - 4} y={y(v) - 4} width="8" height="8" fill="#ffffff" stroke={SLATE} stroke-width="1.75" />
+          ))}
+        </g>
+      );
+    })}
+  </svg>
+  <p class="rfig-hint">Hover, tap, or tab to a point to see its numbers. The control questions are four in which an obvious non-drug word, such as “bicycle”, stands in for the drug name.</p>
+  <details>
+    <summary>Show the numbers</summary>
+    <div class="rfig-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Direction</th>
+            <th>Strength</th>
+            <th>Swaps caught</th>
+            <th>Correct names questioned</th>
+            <th>Control questions caught</th>
+          </tr>
+        </thead>
+        <tbody>
+          {s.sweep.map((r) => (
+            <tr>
+              <td>Conflict direction</td>
+              <td>{fmt(r.scale)}</td>
+              <td>{r.caught}/{r.n}</td>
+              <td>{r.cleanDoubt}/{r.cleanN}</td>
+              <td>{r.control}/{r.controlN}</td>
+            </tr>
+          ))}
+          <tr>
+            <td>10 random directions</td>
+            <td>0.10</td>
+            <td>{lo} to {hi} of 8 (mean {mean.toFixed(1)})</td>
+            <td>not scored</td>
+            <td>0/4 for each direction</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</Figure>
+
+<style is:global>
+  .vm-svg {
+    display: block;
+    width: 100%;
+    max-width: 34rem;
+    height: auto;
+    margin-inline: auto;
+    font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  }
+  .vm-svg .vm-tick {
+    font-size: 11.5px;
+    fill: #232c54;
+    font-variant-numeric: tabular-nums;
+  }
+  .vm-svg .vm-axis {
+    font-size: 11.5px;
+    fill: #5a6472;
+  }
+  .vm-svg .vm-label {
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .vm-svg .rfig-hit {
+    outline: none;
+  }
+  .vm-svg .rfig-hit:focus-visible circle:last-child,
+  .vm-svg .rfig-hit:focus-visible rect:not(:first-child) {
+    stroke: #0f9ba8;
+    stroke-width: 2.5;
+  }
+</style>

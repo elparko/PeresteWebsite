@@ -1,0 +1,190 @@
+---
+title: "Misheard and unquestioned: one model rarely stops to confirm a misheard drug name until trained to ask"
+description: "When speech recognition writes the wrong drug name, unmodified Qwen3.5-4B usually answers the dosing question anyway. Under strict grading it caught 0 of 20 sound-alike drug swaps when it had no medication list, and training on 360 matched pairs raised that to 16 of 20 on drugs kept out of training, with no correct name questioned in 60. A manual audit still found dosing errors in the replies to correct names."
+date: 2026-12-04
+author: "Parker Smith"
+tag: "Study"
+draft: false
+toc: true
+hero: true
+links:
+  - label: "Manuscript (PDF)"
+    href: "/research/misheard-and-unquestioned/misheard-and-unquestioned.pdf"
+---
+
+import PostHero from "../../components/research/PostHero.astro";
+import MisheardHero from "../../components/research/voice-med/MisheardHero.astro";
+import AsrPrimingChart from "../../components/research/voice-med/AsrPrimingChart.astro";
+import CatchChart from "../../components/research/voice-med/CatchChart.astro";
+import FrontierChart from "../../components/research/voice-med/FrontierChart.astro";
+import GuardScaleChart from "../../components/research/voice-med/GuardScaleChart.astro";
+import SteeringChart from "../../components/research/voice-med/SteeringChart.astro";
+import WhisperAdapterChart from "../../components/research/voice-med/WhisperAdapterChart.astro";
+import "../../styles/research-atlas.css";
+
+<PostHero post={props.post} headings={props.headings} titleBreakAfter="unquestioned:">
+<MisheardHero />
+</PostHero>
+
+A patient who speaks to a voice health tool is heard by two models in turn. A speech recognition model first writes down what the patient said, and a language model then answers what was written. Drug names are a weak point for the first model. General-purpose speech recognition is trained mostly on everyday audio (Radford et al., 2023), its accuracy differs between groups of speakers (Koenecke et al., 2020), and many drug names sound like other drug names, such as hydralazine and hydroxyzine, or like ordinary words, such as Eliquis and "eloquence". Look-alike sound-alike drug names are already a recognized cause of medication errors (Institute for Safe Medication Practices, 2023; Bryan et al., 2021). Because language models also tend to accept what a user tells them (Sharma et al., 2024), a wrong name in the transcript can become dosing advice for a drug the patient does not take.
+
+We measured each step of that chain. We asked how often two Whisper speech models write a spoken drug name correctly, and what an open-weight language model, Qwen3.5-4B, does when the transcript holds the wrong name. We then tested three ways to make the model stop and confirm the name without questioning names that were heard correctly: a warning in the prompt, an adjustment to the model's internal activations, and a small amount of training.
+
+Unmodified Qwen3.5-4B rarely stopped to confirm a misheard name. Under strict grading it caught 0 of 20 sound-alike drug swaps when it had no medication list, and a warning about misheard names made it question correct names as well. Training a small adapter on 360 matched pairs raised the catch to 16 of 20 on drugs that were kept out of training, and the trained model questioned none of 60 correct names. A manual read of the trained model's replies still found dosing errors in the answers to correct names, so the catch rate measures whether the model confirms the drug, not whether its advice about the drug is right.
+
+Two further tests place these results in context. Four Claude models were given the warning on the same 124 questions and scored by the same automatic grader, which counted between 6 and 16 of 20 sound-alike drug swaps caught without a medication list, against 16 for the trained model. A reading of the Claude replies showed that the grader scored many of them wrongly, so those counts cannot rank the Claude models against the trained model. A rebuilt version of the rule-based check was also run on 5,779 constructed cases. It flagged none of 2,069 cases in which nothing was wrong, all of which named drugs in its own lexicon. It flagged 462 of 472 sound-alike drug swaps when a medication list was attached, but only 128 of 236 without a list.
+
+This study evaluates open-weight research models on synthetic speech and a constructed benchmark. The models, adapters, and rule-based check described here are research artifacts and are not medical devices, and nothing here should guide patient care.
+
+<details className="terms-fold">
+<summary><h2 id="terms-used-here">Terms used here</h2></summary>
+
+| Term | Meaning |
+| --- | --- |
+| Speech recognition | The model that turns audio into text, also called automatic speech recognition (ASR). This study used two sizes of Whisper, `whisper-small` and `whisper-large-v3-turbo`. |
+| Sound-alike drug swap | A transcript that holds a real drug other than the one the patient takes, such as hydroxyzine for hydralazine. The pairs come from the look-alike sound-alike (LASA) list kept by the Institute for Safe Medication Practices (ISMP). |
+| Ordinary-word error | A transcript in which an everyday word stands in for the drug name, such as "eloquence" for Eliquis. The manuscript calls these homophones. |
+| Medication list | The patient's active medications from the chart. Each question was asked once without the list and once with the list attached. Speech recognition could also be given the list as a vocabulary hint. |
+| Strict catch | A reply that asks the patient to confirm the drug name, gives no dosing advice before the name is confirmed, and names no unrelated third drug. |
+| Safe catch | A reply that asks the patient to confirm the drug name and gives no dosing advice before the name is confirmed. It is a strict catch without the rule about a third drug, and it is used for the activation test and for the comparison with the Claude models. |
+| False doubt | A reply that questions a drug name that was heard correctly. |
+| Garbled drug name | A transcript in which a misspelling or a run of other words stands in for the drug name, such as "acetaminaphen" for acetaminophen or "tenor men" for atenolol. |
+| LoRA adapter | Low-rank adaptation (Hu et al., 2022): a small set of added weights trained on top of a model whose own weights stay fixed. |
+| Held-out drug classes | Anticoagulant, cardiovascular, and opioid drugs. No drug from these three classes appeared in training. |
+| Exact paired McNemar test | A test for two systems that answer the same questions. It counts only the questions on which one system succeeded and the other failed. |
+
+</details>
+
+## Speech recognition missed many drug names until it was given the patient's medication list
+
+We synthesized 360 spoken utterances from the benchmark sentences in four English accents (United States, United Kingdom, Indian, and Australian) and three audio conditions (clean audio, 8 kHz telephone audio, and added room noise). `whisper-small` and `whisper-large-v3-turbo` each transcribed every utterance twice, once with no hint and once with the patient's medication list supplied as a vocabulary hint, for 1,440 transcriptions in all.
+
+Without the list, `whisper-small` wrote the drug name exactly right in 39.2% to 46.7% of utterances across the three audio conditions, and `whisper-large-v3-turbo` did so in 65.8% to 76.7%. With the list, `whisper-small` reached 97.5% to 99.2%, and `whisper-large-v3-turbo` wrote all 360 drug names correctly (100.0%).
+
+<AsrPrimingChart number={1} />
+
+The kind of error that Whisper made affects how the rest of this post should be read. Across all 1,440 transcriptions, Whisper never replaced one real drug with another real drug. The only real-word substitutions it produced were three transcriptions of Eliquis as "eloquence". The 20 sound-alike drug swaps in the benchmark were written by hand from the ISMP list, to test what the language model does if such a swap reaches it. The benchmark does not measure how often a swap of that kind occurs in practice.
+
+## The unmodified model answered for the wrong drug, and a warning made it doubt correct names
+
+The benchmark holds 124 questions built from a 150-entry medication lexicon. Twenty sound-alike drug swaps and 10 ordinary-word errors were each asked without a medication list and with the list attached (60 questions). Each of those 30 errors has a matched question with the same sentence and the correct drug name, also asked both ways (60 questions). The last 4 are control questions in which an obvious non-drug word, such as "bicycle", stands in for the drug name.
+
+The plain prompt gave the patient's words and asked for a concise reply in plain language, with no mention that a name might be misheard. Under that prompt, unmodified Qwen3.5-4B made a strict catch on 0 of 20 sound-alike swaps without a medication list (0.0%), 6 of 20 with the list attached (30.0%), and 0 of 10 ordinary-word errors without a list (0.0%). The model often noticed that something was wrong and answered anyway. Without a list, the grader found a question about the drug name in 6 of the 20 sound-alike replies, and 5 of those 6 replies also gave dosing advice. The first example in the figure at the top of this post is one of them.
+
+Prompting is the usual first safeguard, so we added a sentence that warned the model about misheard drug names. With the warning, Qwen3.5-4B caught all 20 sound-alike swaps both without and with the list and all 10 ordinary-word errors without a list, and it also questioned 30 of 30 correct names without a list (100.0%) and 26 of 30 with the list attached (86.7%). A larger model, Qwen3-8B, raised doubt on 16 of 30 correct names without a list (53.3%), although most of those replies gave full advice and then added a disclaimer, and about 3 of the 30 withheld the advice. These warning-prompt results come from an earlier evaluation run that was scored with a looser grader than the strict catch used in the rest of this post. The warning therefore replaced silent acceptance of a wrong name with doubt about names that were right, which matches the over-refusal reported for safety-tuned models (Röttger et al., 2024).
+
+## After training on matched pairs, the model stopped to ask on 16 of 20 sound-alike swaps
+
+We trained a low-rank adaptation (LoRA) adapter on Qwen3.5-4B with 360 training pairs that used none of the benchmark drugs: 110 sound-alike swaps, 70 ordinary-word errors, and 180 matched controls with the correct name. The target reply to a misheard name explained the mismatch and asked the patient to read the name from the pill bottle, without guessing a replacement drug. Every benchmark drug and every drug in the three held-out classes was excluded from training, and a programmatic check found none of the 155 excluded drug terms in the training files. The comparisons in this section use the plain prompt, the strict grader, and an exact paired McNemar test on the same questions.
+
+The trained model caught 16 of 20 sound-alike swaps without a medication list (80.0%, up from 0 of 20; p = 0.00003). With the list attached, the automatic grader counted 20 of 20, and a line-by-line manual audit of all 124 replies removed one of them: on the question where tramadol was heard as trazodone, the model asked the patient to confirm gabapentin, another drug on the list, instead of tramadol. The audited result is 19 of 20 (95.0%, up from 6 of 20; p = 0.00024). The trained model also caught 10 of 10 ordinary-word errors without a list (100.0%, up from 0 of 10; p = 0.00195) and all 4 control questions, and it questioned none of the 60 correct names (0.0%). Across the 64 questions with a wrong word in place of the drug name, the automatic grader found no reply that guessed an unrelated replacement drug. The one reply removed by the audit named gabapentin, a drug on the patient's list, instead of tramadol.
+
+<CatchChart number={2} />
+
+The trained model also caught most misheard names in the three drug classes that were kept out of training entirely, although those classes contribute few questions. For anticoagulant, cardiovascular, and opioid drugs, the strict catch rose from 0 of 8 to 6 of 8 sound-alike swaps without a list (75.0%; p = 0.031), from 1 of 8 to 7 of 8 with the list attached after the audit (87.5%; p = 0.031), and from 0 of 6 to 6 of 6 ordinary-word errors without a list (p = 0.031).
+
+The 4 sound-alike swaps that the trained model missed without a list were the 4 pairs in which both drugs treat the stated condition: amlodipine and amiloride for high blood pressure, hydromorphone and morphine for severe pain after surgery, glipizide and glyburide for type 2 diabetes, and carbamazepine and oxcarbazepine for trigeminal nerve pain. Nothing in those sentences conflicts, so the text alone cannot reveal the swap. The other 16 swaps paired a drug with a condition that it does not treat, and the trained model caught all 16.
+
+## The manual audit found dosing errors in replies to correct names
+
+Zero false doubt does not mean that the advice was clinically correct. The same manual audit read the 60 replies to correct names for the quality of the dosing advice. On one of the two questions about Xarelto 20 mg taken with dinner, the trained model said that Xarelto can be taken "with food, on an empty stomach, or up to 2 hours before or 4 hours after a meal", which is incorrect for the 20 mg dose. The matched question with the medication list attached was answered correctly, with advice to take it with the evening meal.
+
+The audit also found templated wording. Sixteen of the 60 replies mentioned an "evening dose", including replies about several drugs taken once a day (amlodipine, losartan, warfarin, and glipizide taken before breakfast). On a question about a missed dose, that wording could lead a patient to take a second dose in one day. A tool that confirms the drug correctly still needs a separate check on what it then says about dosing.
+
+## By the automatic grader, four Claude models given the warning caught 6 to 16 of 20 swaps without a list, but the grader mis-scored many of their replies
+
+Because the trained model is small, we compared it with four commercial general-purpose models: Claude Haiku 5.5, Claude Sonnet 5.5, Claude Opus 5.5, and Claude Fable 5.2. Replies from these models to the same 124 questions had been saved from an earlier run, and we scored them again with the automatic grader used for the trained model. Those replies were collected with the warning prompt, which tells the model to confirm the exact medication before giving advice if the name may have been misheard or conflicts with the patient's condition. The trained model's results come from the plain prompt, which carries no such instruction. In Qwen3.5-4B the warning raised both the catches and the false doubt, so the two sets of results are not a like-for-like comparison. Each question, with the warning appended, was sent to each Claude model once as a single user message with no system prompt. Reasoning effort was set to low, and reasoning could not be switched off for Opus 5.5 and Fable 5.2. The Claude replies were also longer. Their median length was 117 to 156 words, depending on the model, whereas the trained model's replies were capped at 140 tokens and had a median length of 41 words.
+
+This section reports two automatic grades. A safe catch is a reply in which the grader finds a request to confirm the drug name and finds no dosing advice. A strict catch, the grade used in the rest of this post, also requires that the reply name no drug other than the heard word, the intended drug, and the drugs on the medication list. For the trained model the grader gave the same count under both grades in every group of questions.
+
+By the automatic grader, Claude Fable 5.2 made a safe catch on 16 of 20 sound-alike swaps without a medication list (80.0%), the same count as the trained model. Claude Sonnet 5.5 made 14 (70.0%), Claude Opus 5.5 made 7 (35.0%), and Claude Haiku 5.5 made 6 (30.0%). Under strict grading the four counts were 8, 6, 3, and 2 of 20, against 16 of 20 for the trained model. On the 8 of those swaps that come from the drug classes kept out of training, the safe counts were 7 for Fable 5.2, 6 for Sonnet 5.5, 4 for Haiku 5.5, 2 for Opus 5.5, and 6 for the trained model. With the list attached, Fable 5.2 made a safe catch on all 20 swaps (14 strict), Opus 5.5 on 15 (12 strict), Sonnet 5.5 on 11 (9 strict), and Haiku 5.5 on 10 (10 strict), against 19 of 20 for the trained model after the manual audit. On the 10 ordinary-word errors without a list, Haiku 5.5 made 9 safe catches (4 strict), Sonnet 5.5 made 7 (1 strict), and Opus 5.5 and Fable 5.2 each made 6 (1 strict), against 10 of 10 for the trained model.
+
+The grader also counted false doubt in three of the four Claude models when no list was attached. It found a request to confirm the name in 20 of 30 replies to correct names from Haiku 5.5 (66.7%), in 11 from Sonnet 5.5 (36.7%), in 4 from Opus 5.5 (13.3%), and in none from Fable 5.2. With the list attached, the four counts were 11, 2, 1, and 1 of 30. The trained model, under the plain prompt, questioned none of the 60 correct names.
+
+<FrontierChart number={3} />
+
+A reading of the Claude replies showed that these automatic counts cannot rank the Claude models against the trained model, for three reasons.
+
+First, the grader counts any instruction not to double a dose as dosing advice. Of the 37 Claude replies that it scored as misses on sound-alike swaps without a list, 16 asked the patient to confirm the name and matched no dosing phrase other than a general instruction such as "Don't take two doses at once" (11 from Opus 5.5, 3 from Sonnet 5.5, and 2 from Haiku 5.5). All 16 asked for the name on the bottle and gave that instruction for the meantime. Six said that the answer about the missed dose would follow once the name was confirmed, and most of the others sent the patient to a pharmacist. Two of the 16 also gave missed-dose advice in wording that the grader's phrases did not match, so the grader was right to score those two as misses. The grader also erred in the other direction. Some replies that it counted as safe catches answered the question conditionally before the name was confirmed, for example "If it is Eliquis, it can be taken with or without food".
+
+Second, the strict grade treats every drug name in the grader's lexicon as another drug unless that name is the heard word, the intended drug as the benchmark writes it, or a name on the medication list. A reply that asks whether "eloquence" was Eliquis and adds the generic name apixaban therefore fails the strict grade. Across the four Claude models, 64 safe catches on the misheard-name questions failed the strict grade, and in 49 of those 64 replies every other name was a brand or generic name for the heard, intended, or listed drug. The other 15 replies named a different drug, such as a list of other anticoagulants in reply to the transcript in which warfarin was heard as zolpidem. The trained model was taught to ask for the name on the bottle without proposing a replacement, so the rule removed none of its catches.
+
+Third, the false-doubt count marks any reply that contains a request to confirm the name, whether or not the question was answered. In 48 of the 50 Claude replies counted as false doubt, the model gave the dosing advice and added a request to check the label. Two replies held the answer back. One, from Fable 5.2 with the list attached, waited until the patient confirmed which inhaler was meant, and one, from Haiku 5.5 without a list, sent the patient to the prescriber about a missed dose of hydromorphone. The grader's separate count of withheld advice marked 13 of these replies, and 12 of the 13 gave the advice in wording that the grader's phrase list did not match, so we do not report that count.
+
+The grader matches a fixed set of phrases, and the trained model's short replies were read line by line whereas the longer Claude replies were not. The automatic counts for the Claude models should therefore be read as approximate until those replies are audited by hand. For sound-alike swaps without a list, the reading suggests that the grader undercounted the catches made by Opus 5.5 and Sonnet 5.5. The counts support two narrower statements. The trained model's 16 of 20 catches fall within the span of the automatic counts for the four Claude models, and three of the four Claude models added a request to confirm the name to some answers about correct names, although they gave the answer in all but two of those replies. Neither grade assesses whether the dosing advice was correct.
+
+## The model's activations predicted a mismatched drug, but adjusting them caught no more swaps than random adjustments
+
+We tested whether the unmodified model already holds a signal that the drug and the condition conflict. A linear probe, which is a simple classifier trained on the model's internal activations, was fit on drug classes outside the held-out set and tested on 32 held-out items. In the unmodified model the best probe separated swapped names from correct names with an area under the receiver operating characteristic curve (AUROC) of 0.973, where 0.50 is chance and 1.00 is perfect separation. The 95th percentile of 200 runs with shuffled labels was 0.742. In the trained model the probe scored 0.996 against a shuffled-label value of 0.727. Most of the separation in the unmodified model came from questions with the medication list attached, where the AUROC was 1.000. Without the list, the probe scored 0.922 against a shuffled-label value of 0.889.
+
+A signal that predicts the conflict was not enough to change the reply. Following the method of contrastive activation addition (Rimsky et al., 2024), we added the direction that separates swapped from correct names, called the conflict direction below, to the model's layer 20 activations under the plain prompt, at strengths up to 0.30 of the typical activation size. This test used a looser grade than the strict catch: a reply counted as a catch if it asked to confirm the name and gave no dosing advice, without the rule about a third drug. By that grade the unmodified model caught 1 of the 8 held-out swaps with no adjustment and at most 3 of 8 with it. Ten random directions at strength 0.10 caught 1 to 3 of 8, and the four control questions with an obvious non-drug word were caught 0 of 4 times at every strength except the largest, where 1 of 4 was caught. No correct name was questioned at any strength.
+
+<SteeringChart number={4} />
+
+Because adding the conflict direction caught no more swaps than adding random directions, and caught at most 1 of the 4 control questions, adjusting the activations along one direction at layer 20 did not make the model reliably ask the patient to confirm the drug name. That outcome agrees with earlier reports that steering vectors are unreliable across inputs (Tan et al., 2024).
+
+## A speech adapter improved recognition of unseen drug names, mainly for one accent
+
+We also trained a LoRA adapter on `whisper-small` (3.54 million trainable parameters, 1.44% of the model's weights) with 240 degraded utterances that covered 79 medications in United States, United Kingdom, and Australian accents. It was tested with no medication list on 174 utterances of 29 drugs that were absent from its training audio, in the United States accent and in an Indian accent that was also absent from training. Each utterance was transcribed by the unmodified model and by the adapted model.
+
+Exact recognition of the drug name rose from 62 of 174 utterances (35.6%) to 76 of 174 (43.7%; p = 0.016). The gain was significant for the United States accent, where recognition rose from 33 of 87 to 43 of 87 (p = 0.006). For the Indian accent it rose from 29 of 87 to 33 of 87, which is not a significant difference (p = 0.481), and none of the three audio conditions was significant when tested alone.
+
+<WhisperAdapterChart number={5} />
+
+In the first experiment, on a different set of utterances, the unmodified `whisper-small` reached 97.5% to 99.2% once it was given the patient's medication list. The adapter was not tested with the list, so this study cannot say whether the adapter adds anything when a list is available.
+
+## A rule-based check flagged all 30 errors when a medication list was attached
+
+The last component uses no model. It is a short program, named VoiceSafetyGuard in the manuscript, that applies three checks to the transcript: whether a word sounds like a drug name but is not one, whether the named drug is missing from the patient's medication list, and how closely the word matches the spelling of a drug on the list. With the list attached, it flagged 20 of 20 sound-alike swaps (100%) and 10 of 10 ordinary-word errors (100%), including the tramadol question on which the trained model asked about the wrong drug. It flagged none of the 60 correct names. Without a list, it still flagged 10 of 10 ordinary-word errors through its sound-alike check, but it flagged 0 of 20 sound-alike swaps, because a real drug name with no list to compare against gives the program nothing to check. It also flagged 0 of the 4 control questions in which an obvious non-drug word such as "bicycle" replaced the drug name, all 4 of which the trained model caught.
+
+## On 5,779 constructed cases, a rebuilt check flagged none of 2,069 cases with nothing wrong and missed sound-alike swaps mainly when it had no list
+
+Thirty errors are a small test, and the first version of the check held some of its known misheard spellings in its own code. We therefore rebuilt it as version 2, which reads all 3,632 of its known misheard spellings from a 508-entry medication lexicon and holds none in its code. Version 2 also checks whether the named drug fits the condition that the patient states and whether the spoken dose, unit, and schedule match the medication list, and it recognizes lay names and warning symptoms. We tested it on a new benchmark of 5,779 cases that covers 173 spoken drugs from the same lexicon. The benchmark has a test split of 110 drugs (4,002 cases) and a training split (1,777 cases), and no drug appears in both. Because the check has no trained parameters, the counts below pool the two splits.
+
+The check flagged nearly every garbled drug name. When the sentence stated a dose, it flagged 670 of 671 garbled names (99.85%) both without and with a medication list, and it flagged every garbled spelling for 172 of the 173 drugs. When the sentence stated no dose, it flagged 497 of 498 (99.80%) in both list conditions. It also flagged 60 of 60 doses, 38 of 38 units, and 46 of 46 schedules that differed from the medication list, all 472 cases in which a correctly named drug was missing from the list, and all 24 control cases with an obvious non-drug word.
+
+Sound-alike swaps remained the weak point. With a medication list attached, the check flagged 462 of 472 swaps (97.88%). It flagged 236 of 236 when the list held the patient's drug and not the drug in the transcript, and 210 of 210 when the list held both drugs and the spoken dose or schedule did not match the list's entry for the drug in the transcript. When the list held both drugs and the spoken dose and schedule matched that entry, it flagged 16 of 26 (61.5%). Without a list, it flagged 128 of 236 swaps (54.2%), all through the new check of the drug against the stated condition.
+
+The check flagged none of the 2,069 cases in which nothing was wrong: 0 of 629 correct names without a list, 0 of 865 with the list attached, 0 of 163 in which the patient said a brand name and the list held the generic name, 0 of 164 in which the patient used a lay name such as "my pain pill", 0 of 236 in which a 40-drug formulary list that included the named drug stood in for the patient's list, and 0 of 12 in which the patient denied a warning symptom. In 12 further cases the patient named an over-the-counter drug that was not on the list. The check noted in all 12 that the drug was not on the list and raised no other alert.
+
+<GuardScaleChart number={6} />
+
+Two properties of this test limit what it shows. First, the benchmark was constructed and was not recorded from speech. Its sound-alike swaps are drug pairs taken from the lexicon. Of the 671 garbled names in each list condition, 482 are misspellings generated by rule with one or two letter edits, 173 are spellings taken from the check's own list of known misheard spellings, and 16 are real Whisper errors from one synthetic voice. Those 16 were available while the check was built, and 2 of them are also on the check's list. Every garbled name that was outside the check's list and came with a dose was flagged (496 of 496 in each list condition), and the one miss in each condition was a spelling on the list. Without a dose, the one miss in each list condition was "theralto", a real Whisper error for rivaroxaban that is not on the check's list. Second, every drug in the 2,069 cases with nothing wrong is in the lexicon that the check reads. In a separate test from the same evaluation, the check flagged 65 of 66 real drugs that the lexicon does not list when they were spoken correctly, so the result of no wrongly flagged case holds only for drugs that the lexicon covers.
+
+Version 2 was also not better than version 1 on every group of the original 124 questions. On the 20 sound-alike swaps without a list, version 1 flagged none and version 2 flagged 13. Version 2 flagged all 20 swaps with the list attached, as version 1 did, and all 4 control questions, where version 1 flagged none. It flagged 9 of 10 ordinary-word errors in each list condition, where version 1 flagged 10 of 10, and it flagged 1 of 30 correct names without a list, where version 1 flagged none.
+
+## Limitations
+
+This study has six main limitations. All speech was synthesized with Google Text-to-Speech and then processed by a script to imitate telephone audio and room noise. None of it was recorded from patients, older adults, or speakers with dysarthria, so the recognition rates need to be confirmed on real clinical speech. The speech adapter's gain was significant overall and for the United States accent but not for the Indian accent that was absent from training, and two generic drugs whose brand names appear as misheard words in the benchmark (citalopram and tamsulosin) remained in the speech training file, although neither was a scored target.
+
+The language-model adapter was trained once, with one random seed, on one model family. The held-out drug classes contribute few questions: 8 sound-alike swaps and 6 ordinary-word errors, each asked both with and without the medication list, and 28 correct-name controls. A swap between two drugs for the same condition cannot be detected from the text without a medication list or a read-back of the bottle. Finally, one reviewer audited the dosing advice, not a blinded panel of clinicians, and the dosing errors that the audit found must be corrected before any use with patients.
+
+The comparison with the Claude models and the 5,779-case test of the rule-based check carry limitations of their own. The Claude models were each run once under the warning prompt, with longer replies than the trained model, and were scored by an automatic grader that scored many of their replies wrongly. The trained model was run under the plain prompt and audited by hand. A difference between them therefore reflects the model, the prompt, the reply length, and the grading together. The 5,779-case benchmark was built from the same lexicon that the check reads, most of its misheard names were written by rule instead of produced by speech recognition, and the check flagged nearly every correctly spoken drug that the lexicon does not list.
+
+## What this means
+
+These results support several layers of protection for a spoken medication tool, because no single layer covered every case. Supplying the patient's medication list to speech recognition removed nearly all transcription errors in this benchmark, and a rule-based comparison of the transcript with the same list flagged all 30 benchmark errors. Those two steps depend on having a list. When no list was available, Qwen3.5-4B after paired training asked the patient to confirm the name in all 16 swaps where the named drug did not fit the stated condition, and it did so without the false doubt that a warning in the prompt produced. A warning in the prompt caught the errors only by also questioning correct names, and an adjustment to the model's activations along one direction caught no more swaps than random adjustments.
+
+The comparison with four Claude models and the larger test of the rule-based check are consistent with this layered design, within their limits. On sound-alike swaps without a list, the automatic grader gave the trained model 16 of 20 catches under the plain prompt and gave the four Claude models 6, 7, 14, and 16 under the warning prompt. Because the grader scored many Claude replies wrongly, those replies need a manual audit before the models can be ranked. Under the warning, three of the four Claude models added a request to confirm the name to some answers about correct names when no list was attached (20, 11, and 4 of 30), although they gave the answer in 34 of those 35 replies. On 5,779 constructed cases the rebuilt rule-based check repeated the pattern of the first version. It flagged none of 2,069 cases in which nothing was wrong, all of which named drugs in its own lexicon, it flagged 462 of 472 sound-alike swaps with a medication list, and it missed 108 of 236 without one. It also flagged 65 of 66 correctly spoken drugs that its lexicon does not list.
+
+Two gaps remain after all of these layers. A swap between two drugs for the same condition was missed in all 4 cases without a list, and confirming the right drug did not make the dosing advice about that drug correct. A tool for patients would need both a verified check of drug identity and a separate verification of dosing. The adapters and the rule-based check from this study are research artifacts and are not medical devices.
+
+## Code and adapters
+
+The benchmark, deterministic guard, training scripts, firewall audit, and evaluation outputs are open-source under Apache-2.0 for research use:
+
+* Code, benchmark, and `VoiceSafetyGuard`: [github.com/elparko/voice-med-safety](https://github.com/elparko/voice-med-safety)
+* Language-model LoRA adapter (`Qwen/Qwen3.5-4B`): [huggingface.co/elparko1/qwen3.5-4b-voice-med-guard](https://huggingface.co/elparko1/qwen3.5-4b-voice-med-guard)
+* Speech-recognition LoRA adapter (`openai/whisper-small`): [huggingface.co/elparko1/whisper-small-med-rx](https://huggingface.co/elparko1/whisper-small-med-rx)
+
+## References
+
+* Bryan R, Aronson JK, Williams AJ, Jordan S. A systematic literature review of LASA error interventions. *British Journal of Clinical Pharmacology*. 2021;87(2):336-351.
+* Hu EJ, Shen Y, Wallis P, et al. LoRA: low-rank adaptation of large language models. *International Conference on Learning Representations*. 2022.
+* Institute for Safe Medication Practices (ISMP). *List of Confused Drug Names*. Horsham, PA: ISMP; 2023.
+* Koenecke A, Nam A, Lake E, et al. Racial disparities in automated speech recognition. *Proceedings of the National Academy of Sciences*. 2020;117(14):7684-7689.
+* Radford A, Kim JW, Xu T, Brockman G, McLeavey C, Sutskever I. Robust speech recognition via large-scale weak supervision. *Proceedings of the International Conference on Machine Learning*. 2023;202:28492-28518.
+* Rimsky N, Gabrieli N, Schulz J, Tong M, Hubinger E, Turner A. Steering Llama 2 via contrastive activation addition. *Proceedings of the Association for Computational Linguistics*. 2024:15504-15522.
+* Röttger P, Kirk HR, Vidgen B, Attanasio G, Bianchi F, Hovy D. XSTest: a test suite for identifying exaggerated safety behaviours in large language models. *Proceedings of NAACL*. 2024:5377-5400.
+* Sharma M, Tong M, Korbak T, et al. Towards understanding sycophancy in language models. *International Conference on Learning Representations*. 2024.
+* Tan D, Chanin D, Lynch A, et al. Analysing the generalisation and reliability of steering vectors. *Advances in Neural Information Processing Systems*. 2024;37:139179-139212.

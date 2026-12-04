@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Two rows of letter tiles. The top row spells hydralazine, the drug the patient said. The bottom row spells hydroxyzine, the transcript, with the three misheard letters in amber. Below them the model's reply asks which name is on the bottle.">
+  <rect width="640" height="360" fill="#F1F4F7"/>
+  <!-- Field of drug names from the benchmark, as in the animated piece (src/scripts/glyph/misheard-name.js) -->
+  <g font-family="'DM Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" fill="#232C54" fill-opacity="0.095" xml:space="preserve">
+    <text x="-7.8" y="9.4">said hydralazine clonazepam said clonazepam trazodone hydralazine label losartan eliquis</text>
+    <text x="-15.6" y="32.1">eloquence bottle clonidine said hydralazine losartan said clonazepam losartan clonazepam</text>
+    <text x="-39.0" y="54.9">clonazepam heard hydroxyzine eliquis eliquis losartan hydroxyzine tramadol clonazepam</text>
+    <text x="-39.0" y="77.6">eliquis tramadol clonidine heard clonazepam clonidine hydralazine eloquence tramadol</text>
+    <text x="7.8" y="100.4">label clonazepam</text>
+    <text x="507.0" y="100.4">losartan trazodone</text>
+    <text x="0.0" y="123.1">clonidine eliquis</text>
+    <text x="507.0" y="123.1">hydralazine said said</text>
+    <text x="62.4" y="145.9">trazodone</text>
+    <text x="507.0" y="145.9">bottle clonazepam</text>
+    <text x="0.0" y="168.6">losartan tramadol</text>
+    <text x="507.0" y="168.6">eliquis eliquis</text>
+    <text x="62.4" y="191.4">lorazepam</text>
+    <text x="507.0" y="191.4">clonazepam tramadol</text>
+    <text x="15.6" y="214.1">label eloquence</text>
+    <text x="507.0" y="214.1">trazodone clonidine</text>
+    <text x="70.2" y="236.9">losartan</text>
+    <text x="507.0" y="236.9">bottle heard tramadol</text>
+    <text x="23.4" y="259.6">heard tramadol</text>
+    <text x="507.0" y="259.6">said losartan</text>
+    <text x="-15.6" y="282.4">trazodone eloquence hydroxyzine bottle trazodone lorazepam lorazepam said hydroxyzine</text>
+    <text x="-15.6" y="305.1">said lorazepam said hydroxyzine bottle eliquis hydroxyzine hydralazine label trazodone</text>
+    <text x="-31.2" y="327.9">lorazepam label label clonidine tramadol bottle hydralazine tramadol clonazepam eliquis</text>
+    <text x="-31.2" y="350.6">hydralazine tramadol tramadol label bottle losartan hydralazine hydralazine label said</text>
+  </g>
+  <g font-family="'DM Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="500" fill="#5A6472">
+    <text x="162.0" y="126.5">patient said</text>
+    <text x="162.0" y="178.5">transcript</text>
+  </g>
+  <!-- Top row: the drug the patient said. Bottom row: the transcript, misheard letters in amber. -->
+  <g font-family="'DM Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="500" fill="#232C54" text-anchor="middle">
+    <rect x="162.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="175.0" y="150.5">h</text>
+    <rect x="162.5" y="185.5" width="25" height="25" fill="#FFFFFF" stroke="#E3E8EF"/><text x="175.0" y="202.5">h</text>
+    <rect x="191.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="204.0" y="150.5">y</text>
+    <rect x="191.5" y="185.5" width="25" height="25" fill="#FFFFFF" stroke="#E3E8EF"/><text x="204.0" y="202.5">y</text>
+    <rect x="220.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="233.0" y="150.5">d</text>
+    <rect x="220.5" y="185.5" width="25" height="25" fill="#FFFFFF" stroke="#E3E8EF"/><text x="233.0" y="202.5">d</text>
+    <rect x="249.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="262.0" y="150.5">r</text>
+    <rect x="249.5" y="185.5" width="25" height="25" fill="#FFFFFF" stroke="#E3E8EF"/><text x="262.0" y="202.5">r</text>
+    <rect x="278.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="291.0" y="150.5">a</text>
+    <rect x="278.0" y="185.0" width="26" height="26" fill="#F2A33A"/><text x="291.0" y="202.5">o</text>
+    <rect x="307.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="320.0" y="150.5">l</text>
+    <rect x="307.0" y="185.0" width="26" height="26" fill="#F2A33A"/><text x="320.0" y="202.5">x</text>
+    <rect x="336.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="349.0" y="150.5">a</text>
+    <rect x="336.0" y="185.0" width="26" height="26" fill="#F2A33A"/><text x="349.0" y="202.5">y</text>
+    <rect x="365.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="378.0" y="150.5">z</text>
+    <rect x="365.5" y="185.5" width="25" height="25" fill="#FFFFFF" stroke="#E3E8EF"/><text x="378.0" y="202.5">z</text>
+    <rect x="394.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="407.0" y="150.5">i</text>
+    <rect x="394.5" y="185.5" width="25" height="25" fill="#FFFFFF" stroke="#E3E8EF"/><text x="407.0" y="202.5">i</text>
+    <rect x="423.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="436.0" y="150.5">n</text>
+    <rect x="423.5" y="185.5" width="25" height="25" fill="#FFFFFF" stroke="#E3E8EF"/><text x="436.0" y="202.5">n</text>
+    <rect x="452.0" y="133.0" width="26" height="26" fill="#8CCFDB"/><text x="465.0" y="150.5">e</text>
+    <rect x="452.5" y="185.5" width="25" height="25" fill="#FFFFFF" stroke="#E3E8EF"/><text x="465.0" y="202.5">e</text>
+  </g>
+  <!-- The reply after paired training: a question, no dosing advice -->
+  <rect x="162.0" y="223.0" width="316" height="26" fill="#0F9BA8"/>
+  <g font-family="'DM Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="500" fill="#FFFFFF">
+    <text x="172.0" y="240.0">which name is on the bottle?</text>
+    <text x="468.0" y="240.0" text-anchor="end">asked</text>
+  </g>
+</svg>

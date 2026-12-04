@@ -1,0 +1,95 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/voice-med-safety/results.json";
+
+interface Props {
+  number: number;
+}
+
+const ARMS = [
+  { key: "base", label: "whisper-small, unmodified", color: "#8A94A6" },
+  { key: "adapter", label: "whisper-small with the medication adapter", color: "#3F518F" },
+] as const;
+const pct = (k: number, n: number) => `${((100 * k) / n).toFixed(1)}%`;
+---
+
+<Figure
+  number={Astro.props.number}
+  title="The speech adapter improved recognition of drug names it had never heard, mostly for the United States accent"
+  caption="Each bar is the share of utterances in which the drug name was written exactly right, with no medication list supplied. Higher is better. All 29 drugs were absent from the adapter's training audio. The p-value compares the two models on the same utterances with an exact paired McNemar test."
+>
+  {data.whisper.map((r) => (
+    <div class="rgroup">
+      <p class="rgroup-name">{r.label} (n = {r.n}) · p = {r.p.toFixed(3)}</p>
+      <div class="rfig-rows rfig-rows--wide">
+        {ARMS.map((a) => {
+          const k = r[a.key];
+          const tip = `${r.label} · ${a.label}\n${k} of ${r.n} drug names written exactly right (${pct(k, r.n)}).\nThe adapter fixed ${r.gain} utterances and broke ${r.loss}. Exact paired McNemar test: p = ${r.p.toFixed(3)}.`;
+          return (
+            <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+              <span class="rfig-label">{a.key === "base" ? "Unmodified" : "With the adapter"}</span>
+              <span class="rfig-track">
+                <span class="rfig-seg" style={`width:${(100 * k) / r.n}%;background:${a.color}`} />
+              </span>
+              <span class="rfig-value">{pct(k, r.n)} ({k}/{r.n})</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  ))}
+  <details>
+    <summary>Show the numbers</summary>
+    <div class="rfig-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Utterances</th>
+            <th>n</th>
+            <th>Unmodified</th>
+            <th>With the adapter</th>
+            <th>Fixed</th>
+            <th>Broken</th>
+            <th>McNemar p</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.whisper.map((r) => (
+            <tr>
+              <td>{r.label}</td>
+              <td>{r.n}</td>
+              <td>{pct(r.base, r.n)} ({r.base}/{r.n})</td>
+              <td>{pct(r.adapter, r.n)} ({r.adapter}/{r.n})</td>
+              <td>{r.gain}</td>
+              <td>{r.loss}</td>
+              <td>{r.p.toFixed(3)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <div class="rfig-legend">
+    {ARMS.map((a) => (
+      <span class="rfig-swatch" style={`--c:${a.color}`}>{a.label}</span>
+    ))}
+  </div>
+</Figure>
+
+<style is:global>
+  .rgroup {
+    margin-bottom: 1.1rem;
+  }
+  .rfig .rgroup-name,
+  .prose-page .rfig .rgroup-name {
+    margin: 0 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #232c54;
+  }
+  .rgroup .rfig-rows {
+    gap: 0.35rem;
+  }
+</style>

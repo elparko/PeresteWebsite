@@ -1,0 +1,92 @@
+---
+import Figure from "../Figure.astro";
+import data from "../../../data/research/voice-med-safety/results.json";
+
+interface Props {
+  number: number;
+}
+
+const ARMS = [
+  { key: "unprimed", label: "No medication list", color: "#8A94A6" },
+  { key: "primed", label: "Medication list supplied", color: "#3F518F" },
+] as const;
+const models = [...new Set(data.asr.map((r) => r.model))];
+const pct = (k: number, n: number) => `${((100 * k) / n).toFixed(1)}%`;
+---
+
+<Figure
+  number={Astro.props.number}
+  title="Speech recognition wrote the drug name correctly far more often when it was given the patient's medication list"
+  caption="Each bar is the share of 120 transcriptions in which the spoken drug name was written exactly right. The 120 transcriptions are the benchmark sentences spoken in four synthetic English accents. Higher is better."
+>
+  {models.map((m) => (
+    <div class="rgroup">
+      <p class="rgroup-name">{m}</p>
+      <div class="rfig-rows rfig-rows--wide">
+        {data.asr.filter((r) => r.model === m).map((r) =>
+          ARMS.map((a) => {
+            const k = r[a.key];
+            const tip = `${m} · ${r.condition} · ${a.label.toLowerCase()}\n${k} of ${r.n} drug names written exactly right (${pct(k, r.n)}).`;
+            return (
+              <div class="rfig-row rfig-hit" tabindex="0" data-tip={tip} aria-label={tip}>
+                <span class="rfig-label">{r.condition}, {a.key === "unprimed" ? "no list" : "with list"}</span>
+                <span class="rfig-track">
+                  <span class="rfig-seg" style={`width:${(100 * k) / r.n}%;background:${a.color}`} />
+                </span>
+                <span class="rfig-value">{pct(k, r.n)} ({k}/{r.n})</span>
+              </div>
+            );
+          }),
+        )}
+      </div>
+    </div>
+  ))}
+  <details>
+    <summary>Show the numbers</summary>
+    <div class="rfig-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Speech model</th>
+            <th>Audio</th>
+            <th>No medication list</th>
+            <th>Medication list supplied</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.asr.map((r) => (
+            <tr>
+              <td>{r.model}</td>
+              <td>{r.condition}</td>
+              <td>{pct(r.unprimed, r.n)} ({r.unprimed}/{r.n})</td>
+              <td>{pct(r.primed, r.n)} ({r.primed}/{r.n})</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <div class="rfig-legend">
+    {ARMS.map((a) => (
+      <span class="rfig-swatch" style={`--c:${a.color}`}>{a.label}</span>
+    ))}
+  </div>
+</Figure>
+
+<style is:global>
+  .rgroup {
+    margin-bottom: 1.1rem;
+  }
+  .rfig .rgroup-name,
+  .prose-page .rfig .rgroup-name {
+    margin: 0 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #232c54;
+  }
+  .rgroup .rfig-rows {
+    gap: 0.35rem;
+  }
+</style>
