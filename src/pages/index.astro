@@ -13,10 +13,36 @@ const research = researchItems;
 >
   <section class="home-top">
     <div class="container-page">
-      <p class="label-mono mb-5">Pereste Health</p>
       <h1>
         AI for rural chronic care, built on open safety research.
       </h1>
+
+      <div class="featured-release" aria-labelledby="featured-lighthouse-title">
+        <div class="featured-copy">
+          <h2 id="featured-lighthouse-title">
+            Pereste Lighthouse: map where a medical AI fails, and which layer drives it.
+          </h2>
+          <p class="featured-lede">
+            Now open source (December 8, 2026): a clinical safety and mechanistic auditing harness with 120 paired FDA-label cases,
+            safe-patient over-refusal controls, four-turn pushback testing, and an interactive offline report.
+          </p>
+          <div class="featured-actions">
+            <a href="/research/lighthouse/report.html" class="btn-primary">Open interactive report</a>
+            <a href="/research/lighthouse/" class="link-arrow">Read the study</a>
+            <a href="https://github.com/Pereste-Health/lighthouse" class="link-arrow" rel="noopener noreferrer" target="_blank">GitHub</a>
+          </div>
+        </div>
+        <a href="/research/lighthouse/" class="featured-art" aria-label="Read the Pereste Lighthouse release study">
+          <img
+            src="/images/research/tile-lighthouse.svg"
+            alt="Top-down circular Pereste Lighthouse clinical safety map showing ten clinical test pass rates around an octagonal lantern core."
+            width="560"
+            height="420"
+            loading="eager"
+            decoding="async"
+          />
+        </a>
+      </div>
     </div>
   </section>
 
@@ -88,7 +114,6 @@ const research = researchItems;
     <div class="container-page">
       <div class="band-grid">
         <div>
-          <p class="label-mono mb-4">Guide</p>
           <h2>Built to explain, not prescribe.</h2>
         </div>
         <div>
@@ -124,7 +149,6 @@ const research = researchItems;
     />
     <div class="container-page">
       <div class="band-head">
-        <p class="label-mono mb-4">Research</p>
         <h2>Open safety research on healthcare AI.</h2>
       </div>
       <ul class="tiles">
@@ -162,6 +186,56 @@ const research = researchItems;
     max-width: 24ch;
     font-size: clamp(2.1rem, 1.2rem + 3.2vw, 3.6rem);
     line-height: 1.04;
+  }
+
+  .featured-release {
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
+    padding-top: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
+    border-top: 2px solid theme("colors.brand.ink");
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: center;
+  }
+  .featured-copy h2 {
+    margin-top: 0;
+    font-size: clamp(1.45rem, 1.05rem + 1.35vw, 2.05rem);
+    line-height: 1.15;
+    max-width: 28ch;
+  }
+  .featured-lede {
+    margin-top: 0.85rem;
+    max-width: 56ch;
+    font-size: 1.0625rem;
+    line-height: 1.58;
+    color: rgb(35 44 84 / 0.84);
+  }
+  .featured-actions {
+    margin-top: 1.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.75rem;
+  }
+  .featured-art {
+    display: block;
+    max-width: 26rem;
+    width: 100%;
+    justify-self: center;
+  }
+  .featured-art img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  @media (min-width: 900px) {
+    .featured-release {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+      gap: 3rem;
+    }
+    .featured-art {
+      justify-self: end;
+    }
   }
 
   .split {

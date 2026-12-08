@@ -19,6 +19,16 @@ export interface ResearchItem {
    the research index, so the two never disagree. */
 export const researchItems: ResearchItem[] = [
   {
+    href: "/research/lighthouse/",
+    models: "Qwen3-4B-4bit (Direct, CoT), MLX, PyTorch",
+    title: "Pereste Lighthouse: an open-source clinical safety and mechanistic auditing harness",
+    line: "Evaluates open-weight medical language models across ten clinical safety axes (120 paired cases), safe-patient over-refusal controls, four-turn pushback dialogues, layer activation patching, and held-out probe checks in one offline interactive report.",
+    date: "2026-12-08",
+    kind: "Study",
+    image: "/images/research/tile-lighthouse.svg",
+    alt: "Top-down circular Pereste Lighthouse clinical safety map plotting ten clinical safety pass-rate wedges around an octagonal lantern core for Qwen3-4B-4bit.",
+  },
+  {
     href: "/research/clinlean/",
     models: "Lean 4.35 · Z3 5.5 · MedGemma-2-E4B · GPT-4.1",
     title: "ClinLean: Formal verification of clinical practice guidelines and FDA drug labels in Lean 4",

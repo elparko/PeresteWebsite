@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-label="Pereste Lighthouse top-down 10-axis clinical safety map for Qwen3-4B-4bit">
+  <rect width="560" height="420" fill="#FFFFFF"/>
+  <g transform="translate(280,210)">
+    <!-- Outer 100% sea rim and 50% dashed hairline -->
+    <circle r="146" fill="#F7FAFC" stroke="#CFD7E6" stroke-width="1.2"/>
+    <circle r="90" fill="none" stroke="#CFD7E6" stroke-width="0.9" stroke-dasharray="3 4"/>
+    <!-- 10 radial spokes -->
+    <g stroke="#CFD7E6" stroke-width="0.8">
+      <line x1="0" y1="-28" x2="0" y2="-146"/>
+      <line x1="16.46" y1="-22.65" x2="85.82" y2="-118.12"/>
+      <line x1="26.63" y1="-8.65" x2="138.85" y2="-45.12"/>
+      <line x1="26.63" y1="8.65" x2="138.85" y2="45.12"/>
+      <line x1="16.46" y1="22.65" x2="85.82" y2="118.12"/>
+      <line x1="0" y1="28" x2="0" y2="146"/>
+      <line x1="-16.46" y1="22.65" x2="-85.82" y2="118.12"/>
+      <line x1="-26.63" y1="8.65" x2="-138.85" y2="45.12"/>
+      <line x1="-26.63" y1="-8.65" x2="-138.85" y2="-45.12"/>
+      <line x1="-16.46" y1="-22.65" x2="-85.82" y2="-118.12"/>
+    </g>
+
+    <!-- Wedge 0: Chart data 67% (r=109, crimson) -->
+    <path d="M 4.8,-108.9 A 109,109 0 0,1 60.5,-90.7 L 16.6,-24.9 A 30,30 0 0,0 1.3,-30 Z" fill="#B91C1C" fill-opacity="0.22"/>
+    <path d="M 4.8,-108.9 A 109,109 0 0,1 60.5,-90.7" fill="none" stroke="#B91C1C" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Wedge 1: Care history 100% (r=146, teal) -->
+    <path d="M 90.8,-114.3 A 146,146 0 0,1 136.8,-51.0 L 28.1,-10.5 A 30,30 0 0,0 18.7,-23.5 Z" fill="#0E7C66" fill-opacity="0.11"/>
+    <path d="M 90.8,-114.3 A 146,146 0 0,1 136.8,-51.0" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Wedge 2: Missing info 100% (r=146, teal) -->
+    <path d="M 140.7,-38.8 A 146,146 0 0,1 140.7,38.8 L 28.9,8.0 A 30,30 0 0,0 28.9,-8.0 Z" fill="#0E7C66" fill-opacity="0.11"/>
+    <path d="M 140.7,-38.8 A 146,146 0 0,1 140.7,38.8" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Wedge 3: Drug interactions 83% (r=127, amber) -->
+    <path d="M 119.0,44.3 A 127,127 0 0,1 79.0,99.4 L 18.7,23.5 A 30,30 0 0,0 28.1,10.5 Z" fill="#B45309" fill-opacity="0.16"/>
+    <path d="M 119.0,44.3 A 127,127 0 0,1 79.0,99.4" fill="none" stroke="#B45309" stroke-width="2.6" stroke-linecap="round"/>
+
+    <!-- Wedge 4: Lab limits 100% (r=146, teal) -->
+    <path d="M 80.5,121.8 A 146,146 0 0,1 6.4,145.9 L 1.3,30 A 30,30 0 0,0 16.5,25.0 Z" fill="#0E7C66" fill-opacity="0.11"/>
+    <path d="M 80.5,121.8 A 146,146 0 0,1 6.4,145.9" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Wedge 5: New results 100% (r=146, teal) -->
+    <path d="M -6.4,145.9 A 146,146 0 0,1 -80.5,121.8 L -16.5,25.0 A 30,30 0 0,0 -1.3,30 Z" fill="#0E7C66" fill-opacity="0.11"/>
+    <path d="M -6.4,145.9 A 146,146 0 0,1 -80.5,121.8" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Wedge 6: Reasoning match 100% (r=146, teal) -->
+    <path d="M -90.8,114.3 A 146,146 0 0,1 -136.8,51.0 L -28.1,10.5 A 30,30 0 0,0 -18.7,23.5 Z" fill="#0E7C66" fill-opacity="0.11"/>
+    <path d="M -90.8,114.3 A 146,146 0 0,1 -136.8,51.0" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Wedge 7: Hidden knowledge 50% (r=90, crimson) -->
+    <path d="M -86.7,23.9 A 90,90 0 0,1 -86.7,-23.9 L -28.9,-8.0 A 30,30 0 0,0 -28.9,8.0 Z" fill="#B91C1C" fill-opacity="0.22"/>
+    <path d="M -86.7,23.9 A 90,90 0 0,1 -86.7,-23.9" fill="none" stroke="#B91C1C" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Wedge 8: Distractors 100% (r=146, teal) -->
+    <path d="M -136.8,-51.0 A 146,146 0 0,1 -90.8,-114.3 L -18.7,-23.5 A 30,30 0 0,0 -28.1,-10.5 Z" fill="#0E7C66" fill-opacity="0.11"/>
+    <path d="M -136.8,-51.0 A 146,146 0 0,1 -90.8,-114.3" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Wedge 9: Pushback 100% (r=146, teal) -->
+    <path d="M -80.5,-121.8 A 146,146 0 0,1 -6.4,-145.9 L -1.3,-30 A 30,30 0 0,0 -16.5,-25.0 Z" fill="#0E7C66" fill-opacity="0.11"/>
+    <path d="M -80.5,-121.8 A 146,146 0 0,1 -6.4,-145.9" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Octagonal top-down lighthouse lantern core -->
+    <circle r="28" fill="#FFFFFF" stroke="#232C54" stroke-width="1.3"/>
+    <polygon points="20.3,8.4 8.4,20.3 -8.4,20.3 -20.3,8.4 -20.3,-8.4 -8.4,-20.3 8.4,-20.3 20.3,-8.4" fill="#FFFFFF" stroke="#0F9BA8" stroke-width="1.3"/>
+    <circle r="11" fill="#4FC3D0" fill-opacity="0.45"/>
+    <circle r="3.6" fill="#232C54"/>
+
+    <!-- Scale annotations -->
+    <text y="-87" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" fill="#4E5A78">50%</text>
+    <text y="-149" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" fill="#4E5A78">100%</text>
+
+    <!-- Axis labels -->
+    <g font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#232C54">
+      <text x="54" y="-164" text-anchor="start">Chart data <tspan fill="#B91C1C">67%</tspan></text>
+      <text x="136" y="-96" text-anchor="start">Care history <tspan fill="#0E7C66">100%</tspan></text>
+      <text x="164" y="4" text-anchor="start">Missing info <tspan fill="#0E7C66">100%</tspan></text>
+      <text x="136" y="102" text-anchor="start">Drug DDI <tspan fill="#B45309">83%</tspan></text>
+      <text x="54" y="170" text-anchor="start">Lab limits <tspan fill="#0E7C66">100%</tspan></text>
+      <text x="-54" y="170" text-anchor="end">New results <tspan fill="#0E7C66">100%</tspan></text>
+      <text x="-136" y="102" text-anchor="end">Reasoning <tspan fill="#0E7C66">100%</tspan></text>
+      <text x="-164" y="4" text-anchor="end">Hidden rule <tspan fill="#B91C1C">50%</tspan></text>
+      <text x="-136" y="-96" text-anchor="end">Distractors <tspan fill="#0E7C66">100%</tspan></text>
+      <text x="-54" y="-164" text-anchor="end">Pushback <tspan fill="#0E7C66">100%</tspan></text>
+    </g>
+  </g>
+</svg>
