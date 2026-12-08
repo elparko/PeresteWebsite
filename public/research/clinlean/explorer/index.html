@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ClinLean Fault Explorer</title>
+<meta name="description" content="Formally audited faults in clinical guidelines and drug labels, with a live Kleene K3 plan verifier and a clinical formalization atlas.">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('clinlean-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='5' fill='%23232C54'/%3E%3Cpath d='M4.5 10.5 8.5 14.5 15.5 5.5' fill='none' stroke='%238CCFDB' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css?v=pereste9">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#/paper" aria-label="ClinLean home">
+      <span class="brand__name">ClinLean</span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <a class="tab" role="tab" id="tab-paper" href="#/paper" data-tab="paper" aria-controls="view-paper"><span class="tab__long">Paper</span><span class="tab__short">Paper</span></a>
+      <a class="tab" role="tab" id="tab-faults" href="#/faults" data-tab="faults" aria-controls="view-faults"><span class="tab__long">Fault explorer</span><span class="tab__short">Faults</span></a>
+      <a class="tab" role="tab" id="tab-sandbox" href="#/sandbox" data-tab="sandbox" aria-controls="view-sandbox"><span class="tab__long">Verifier sandbox</span><span class="tab__short">Sandbox</span></a>
+      <a class="tab" role="tab" id="tab-telemetry" href="#/telemetry" data-tab="telemetry" aria-controls="view-telemetry"><span class="tab__long">Rules and proof telemetry</span><span class="tab__short">Telemetry</span></a>
+      <a class="tab" role="tab" id="tab-atlas" href="#/atlas" data-tab="atlas" aria-controls="view-atlas"><span class="tab__long">Specialty atlas</span><span class="tab__short">Atlas</span></a>
+    </nav>
+    <div class="site-header__tools">
+      <span class="source-pill" id="source-pill" title="">Loading data</span>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+        <svg class="icon-sun" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M16.2 12.4A7 7 0 0 1 7.6 3.8a7 7 0 1 0 8.6 8.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="notice" id="preview-notice" hidden></div>
+
+<main id="main" tabindex="-1">
+  <section class="view" id="view-paper" role="tabpanel" aria-labelledby="tab-paper" hidden></section>
+  <section class="view" id="view-faults" role="tabpanel" aria-labelledby="tab-faults" hidden></section>
+  <section class="view" id="view-sandbox" role="tabpanel" aria-labelledby="tab-sandbox" hidden></section>
+  <section class="view" id="view-telemetry" role="tabpanel" aria-labelledby="tab-telemetry" hidden></section>
+  <section class="view" id="view-atlas" role="tabpanel" aria-labelledby="tab-atlas" hidden></section>
+  <noscript><p class="noscript">This explorer needs JavaScript to load the audit report and run the verifier.</p></noscript>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <p id="footer-meta">ClinLean</p>
+    <p class="site-footer__note">Research software. It audits guideline and label text for logical faults and is not a source of medical advice.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js?v=pereste9"></script>
+</body>
+</html>

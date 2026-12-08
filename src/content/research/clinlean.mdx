@@ -1,0 +1,138 @@
+---
+title: "ClinLean: Formal verification of clinical practice guidelines and FDA drug labels in Lean 4"
+description: "We compiled 25,533 clinical rules and 269 drug exclusions across 12 open authorities into Lean 4.35.0 and Z3, cataloged 190 verified cross-authority contradictions and omissions, and lifted live language model certified safe prescribing to 97.2%–100% with zero hard contraindication vetoes."
+date: 2026-12-08
+author: "Parker Smith"
+tag: "Paper"
+draft: false
+toc: true
+hero: false
+links:
+  - label: "Open Fault Explorer"
+    href: "/research/clinlean/explorer/#/faults"
+    primary: true
+  - label: "Try the live K3 sandbox"
+    href: "/research/clinlean/explorer/#/sandbox"
+  - label: "Manuscript (PDF)"
+    href: "/research/clinlean/ClinLean_Manuscript.pdf"
+  - label: "FDA & VA/DoD Errata (PDF)"
+    href: "/research/clinlean/ClinLean_FDA_VADOD_Disclosure.pdf"
+figure:
+  src: "/research/clinlean/fig3_llm_closed_loop.png"
+  alt: "Live closed-loop language model verification across MedGemma-2-E4B, GPT-4.1-mini, and GPT-4.1 showing certified safe plan rates rising to 97.2% through 100% with 0.0% hard contraindication vetoes."
+  caption: "Figure 3. Live closed-loop language model verification across three model scales and two adversarial clinical suites, showing certified safe plan rates (Panel A) and hard veto and missing-laboratory leak rates (Panel B)."
+---
+
+## Abstract
+
+**Background:** Clinical practice guidelines and Food and Drug Administration (FDA) drug labels govern prescribing for patients with chronic disease, yet they are published as long narrative documents without mechanical consistency checks. When patients carry multiple comorbidities, recommendations across guidelines and safety exclusions across labels interact. Missing or outdated laboratory values further create silent safety failures when decision rules default unknown conditions to false.
+
+**Methods:** We built ClinLean, a formal verification kernel written in Lean 4.35.0 without external mathematical libraries and coupled to the Z3 satisfiability modulo theories (SMT) solver. Clinical rules are represented in a dimensionally typed intermediate representation using fixed-point tenths arithmetic across 20 typed clinical dimensions, Kleene three-valued logic, explicit laboratory freshness limits, deterministic drug-to-class expansion, per-drug dosing predicates, and SHA-256 locked verbatim source quotes. We compiled legally open Tier 1 United States federal sources and Tier 2 open academic standards into sharded Lean modules, verified all declarations across 6 independent Lean 4.35.0 kernels, wrapped the compiled verifier in an HL7 FHIR R4 and CDS Hooks 2.0 service, and evaluated three live language models (`medgemma-2-E4B-it`, `gpt-4.1-mini`, and `gpt-4.1`) across 36 core adversarial clinical vignettes and an expanded 100-vignette multi-specialty suite in a two-turn verification loop.
+
+**Results:** The compiled corpus contains **25,533** clinical rules, **269** drug mutual exclusion pairs, and **152** machine-checked theorems across **12** clinical authorities, with zero uses of `sorry`, zero uses of `native_decide`, and zero custom axioms. All declarations pass all 6 independent Lean 4.35.0 paranoid kernels. Across 25,000 random patient states, the compiled Lean evaluator matched an independent Python evaluator with 0 discrepancies; across 40,000 random states, a browser JavaScript port matched Lean with 0 discrepancies. Across 100 missing-laboratory and stale-laboratory scenarios, three-valued evaluation produced 0 unsafe approvals while naive binary-default logic approved all 100 unsafe plans. Cross-corpus auditing and clinical red-teaming identified **190** verified contradictions, cross-guideline omissions, and editorial boundary flips, including **39** machine-checked Lean witness theorems spanning 13 bedside clinical safety gaps, 19 automated CDS/AI omissions, and 10 editorial or semantic precision items in the 42-card [Fault Explorer](/research/clinlean/explorer/#/faults). On 36 core adversarial vignettes, Turn-1 raw certified safe plan rates were 27.78% (`medgemma-2-E4B-it`), 41.67% (`gpt-4.1-mini`), and 75.00% (`gpt-4.1`); Turn-2 ClinLean feedback lifted certified safe rates to 97.22% (`p < 0.0001`), 97.22% (`p < 0.0001`), and 100.00% (`p = 0.004`), reducing hard contraindication vetoes to 0.0% across every model. On the 100-vignette multi-specialty suite, `gpt-4.1` rose from 83.00% to 99.00% (`p < 0.0001`) with 0/100 hard vetoes and 0/100 missing-laboratory leaks.
+
+**Conclusions:** Formal verification in Lean 4 and Z3 detects concrete logical errors in published federal guidelines and FDA drug labels and acts as an exact deterministic safety gate across both small local and frontier clinical language models.
+
+## Interactive tools
+
+The browser companion runs the verified three-valued evaluator locally in JavaScript with zero server round-trips:
+
+- **[Fault Explorer](/research/clinlean/explorer/#/faults):** Browse all 42 audited findings separated into Clinical safety (13), CDS / AI omission (19), and Editorial / semantic (10), with verbatim source quotes, Lean theorem names, and 2024–2026 clinical trial updates.
+- **[Live Verifier Sandbox](/research/clinlean/explorer/#/sandbox):** Edit patient labs, mark potassium or kidney function unknown or outdated, follow the plain-English 4-step verification walkthrough, and compare three-valued logic directly against standard binary logic.
+- **[Specialty Atlas](/research/clinlean/explorer/#/atlas):** Explore estimated clinical rule volume across 6 medical divisions, 32 specialties, and 100 subspecialties.
+
+## 1. Introduction
+
+Multimorbidity is common in adult outpatient care. Patients with coexisting hypertension, type 2 diabetes mellitus, chronic kidney disease (CKD), psychiatric illness, and chronic pain routinely fall under five or more clinical practice guidelines at the same time. Guideline panels author each document independently in narrative prose, recommendation boxes, sidebars, footnotes, and appendix tables, while pharmaceutical sponsors and the FDA publish drug-level contraindications and dosing rules separately in Structured Product Labeling (SPL) documents. Because these documents are checked by human reading alone, numeric boundary mismatches, conflicting logical connectives, omitted cross-guideline exclusions, and text corruptions reach publication. Clinical large language models trained on these narratives reproduce these contradictions, and also approve contraindicated drugs when required laboratory values are absent or outdated.
+
+Formal verification in a proof assistant addresses this problem by expressing clinical rules as typed mathematical predicates and checking consistency exhaustively. A proof assistant enforces unit compatibility at compile time, evaluates missing clinical data explicitly under three-valued logic, exports the same abstract syntax tree to an SMT solver to search for counterexample patients, and checks every discovered contradiction inside a small trusted kernel.
+
+## 2. Methods
+
+### Core Lean 4.35.0 trusted kernel
+
+The trusted kernel uses only the Lean 4.35.0 standard library without external mathematical libraries. All 20 numeric clinical fields (age, systolic and diastolic blood pressure, creatinine-based eGFR, creatinine-cystatin C eGFR, creatinine clearance, urine albumin-to-creatinine ratio, serum potassium, hemoglobin A1c, body mass index, weight, washout hours, QTc interval, morphine milligram equivalents per day, daily drug dose, LDL cholesterol, serum creatinine, serum calcium, blood eosinophil count, and gestational weeks) are indexed by physical unit so mismatched comparisons fail to typecheck. Every threshold uses fixed-point tenths integer arithmetic, avoiding floating-point rounding drift and keeping queries inside decidable linear integer arithmetic (`QF_LIA`).
+
+Missing and outdated measurements are evaluated under Kleene strong three-valued logic (True, False, or Unknown). Numeric values carry an explicit age in days; when a rule specifies a freshness window and the recorded age exceeds that window, evaluation degrades to Unknown and flags the lab as outdated. Deterministic hierarchical drug-to-class expansion maps individual agents (such as tramadol, apixaban, clarithromycin, ibuprofen, and naltrexone/bupropion) to canonical classes so class-level contraindications and same-class duplicate-therapy locks fire automatically.
+
+### Single-AST solver export, six-kernel checking, and EHR integration
+
+The kernel translates rule and mutual-exclusion lists directly into `QF_LIA` SMT-LIB2 scripts for Z3 5.5.0 across six query classes (dual-drug stacking, line-of-therapy clash, missing-lab leak, eGFR equation drift, boundary gap, and equal-priority contradiction). Z3 is excluded from the trusted computing base: every counterexample patient returned by Z3 is instantiated inside Lean audit modules and proved directly by Lean's kernel. All compiled shards and all 152 theorems are independently checked by 6 separate Lean 4.35.0 paranoid kernels (`lean-default`, `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, and `con-ron`).
+
+Only legally open Tier 1 United States federal public-domain sources (17 U.S.C. 105) and Tier 2 open academic standards were compiled, excluding copyrighted Tier 3 medical society guidelines. Every rule locks to the SHA-256 digest and verbatim substring quote of its source document. An HL7 FHIR R4 and CDS Hooks 2.0 service maps live Patient, Observation, Condition, MedicationStatement, and MedicationRequest resources into the compiled Lean verifier and returns warning cards citing the firing rule, SHA-256 hash, and verbatim source quote.
+
+## 3. Results
+
+### Compiled corpus scale and equivalence benchmarks
+
+ClinLean compiles **25,533** verbatim-quoted clinical rules and **269** drug mutual exclusion pairs across 12 clinical authorities (Table 1 and Figure 1). Parallel compilation completes in under 25 seconds on Apple M2 Max, and all 6 paranoid kernels pass on both macOS arm64 and Ubuntu Linux continuous integration.
+
+| Authority group | Tier | Rules | Mutexes | Source scope |
+|---|---:|---:|---:|---|
+| OpenFDA Core, Deep, and Wave 3 (Sec 2, 4, 7, 8, BW) | T1 | 11,561 | 229 | 2,232 unique NDA, BLA, and ANDA drugs |
+| OpenFDA Section 5 Warnings and Precautions | T1 | 3,802 | 0 | 1,474 unique FDA drugs |
+| CMS Federal (NCD, eCQM, QPP 2027, CQF, LCD, Articles) | T1 | 3,873 | 0 | 344 NCD, 4 eCQM, 395 QPP, 102 CQF, 930 LCD, 2,098 Articles |
+| EUCAST Antimicrobial Breakpoints (2026 v16.1) | T2 | 2,595 | 0 | 1,266 expert, 755 MIC, 574 disk diffusion |
+| CPIC Pharmacogenomics (19 genes, 104 drugs) | T2 | 1,893 | 0 | 933 Strong/Moderate and 960 Optional |
+| VA/DoD Clinical Practice Guidelines (25 CPGs + prose) | T1 | 1,125 | 40 | Wave 0, Wave 1, all 25 active CPGs, buried safety prose |
+| DHHS Adult and Pediatric HIV ART Guidelines | T1 | 251 | 0 | 159 adult and 92 pediatric rated rules |
+| DailyMed Direct SHA-Locked XML Section 7 | T1 | 153 | 0 | 34 RLD XMLs (restores omitted LOINC interactions) |
+| FDA Table of Pharmacogenetic Associations | T1 | 147 | 0 | All 3 federal pharmacogenetic tables |
+| WHO SMART Guidelines and CDC Opioid R4 | T1/T2 | 79 | 0 | FHIR PlanDefinitions (IMMZ, ANC, HIV, Opioid) |
+| USPSTF Active Grade A and B Preventive Screening | T2 | 54 | 0 | Exact age, sex, and risk predicates |
+| **Total verified corpus** | **T1/T2** | **25,533** | **269** | **152 Lean theorems; 6/6 paranoid kernels pass** |
+
+![Figure 1. Compiled ClinLean rule corpus by clinical authority, distinguishing Tier 1 United States federal public-domain sources (20,912 rules) and Tier 2 open academic standards (4,621 rules).](/research/clinlean/fig1_corpus_authorities.png)
+
+Across 25,000 stratified and boundary patient states, the compiled Lean evaluator matched an independent Python reference evaluator with **0 discrepancies**. Across 40,000 random states, the browser JavaScript evaluator matched Lean with **0 discrepancies** (`128/128` unit tests passing). Across 100 adversarial missing-laboratory and stale-laboratory scenarios, three-valued evaluation produced **0/100** unsafe approvals while naive binary-default logic approved **100/100** unsafe plans. All 7 end-to-end HL7 FHIR R4 and CDS Hooks 2.0 tests passed against the compiled binary.
+
+### Contradictions, clinical red-teaming, and 2024–2026 evidence alignment
+
+Cross-corpus verification and clinical red-teaming cataloged **190** verified contradictions, cross-guideline omissions, and editorial boundary flips (Figure 2), including **39** machine-checked Lean witness theorems. Red-teaming against raw OpenFDA labels removed earlier regex false positives, including adjacent table-row matches in Section 7, Boxed Warning monitoring items that FDA `21 CFR 201.57` intentionally separates from Section 4 Contraindications, and volatile anesthetic labels that contraindicate malignant hyperthermia by clinical name inside Section 4.
+
+![Figure 2. Breakdown of the 190 verified clinical contradictions, omissions, and boundary flips by epistemic basis (Panel A) and defect category (Panel B).](/research/clinlean/fig2_contradictions_breakdown.png)
+
+In the [Fault Explorer](/research/clinlean/explorer/#/faults), the 42 interactive cards are organized into three clinical relevance tiers:
+
+- **Bedside clinical safety gaps (13 cards, aligned with 2024–2026 trials and guidelines):** Dual-MRA stacking across `VA/DoD CKD 2025` Rec 18 (finerenone) and `HTN 2026` Rec 13 (spironolactone/amiloride), where the **CONFIDENCE trial (NEJM 2025)** confirmed that simultaneous empagliflozin does not eliminate finerenone hyperkalemia (15.1% vs 18.8%); GLP-1 RA sequencing lag in `DM 2023` Rec 23 relative to `CKD 2025` Rec 16, the **FLOW trial (NEJM 2024; 24% cut in major kidney events)**, and the **January 2025 FDA approval** of semaglutide for CKD in T2DM; equal-priority direct clash between `SUD 2021` Rec 5 (benzodiazepines for alcohol withdrawal) and `Opioid 2022` Rec 6 (against concurrent opioids and benzodiazepines), which the **ASAM guideline** resolves via monitored inpatient acute-withdrawal precedence; Asthma-COPD overlap LABA/LAMA without ICS conflicting with **GINA (2024–2025)** and **GOLD (2025–2026)**; SGLT2i continuation below eGFR 20 and eGFR equation drift aligned with **KDIGO 2024**; and **14** verified CPIC Strong pharmacogenomic vetoes absent from FDA Boxed Warnings and Section 4 (including allopurinol `HLA-B*58:01` and five `MT-RNR1` aminoglycosides).
+- **Cross-guideline and automated CDS / AI omissions (19 cards):** Medication-list overlaps and interactions that human clinicians and pharmacy systems usually catch, while single-guideline CDS engines and raw language models miss them (`Tobacco 2026` bupropion SR plus `Obesity 2025` naltrexone/bupropion at 660 mg/day, `Bipolar` carbamazepine plus `MDD` MAOI violating `Equetro` Sec 7.3, `Bipolar` lithium plus `HTN` thiazides/ACEi or `OA` oral NSAIDs, `MDD` 5-week fluoxetine washout, `Headache` teratogens, 15 CMS LCDs covering boxed-warning classes, and drug-to-class expansion witnesses).
+- **Editorial and semantic precision items (10 cards):** Low bedside risk, relevant primarily to automated parsers and errata maintenance. Covers `Effient` Sec 8.5 plural-list connective phrasing (`"diabetes and past history of myocardial infarction"`) versus `"or"` in the Boxed Warning and TRITON-TIMI 38 Table 6; exact single-point `<` versus `<=` boundary seams across `Pradaxa`, generic dabigatran, `Kerendia`, `EXXUA`, `Revuforj`, `HTN 2026`, `Menopause 2026`, and `CKD 2025`; and published typos (`CKD` Appendix H p. 127 `SADMANS` definition and Dosing Reference p. 4 `UCR >30 mg/g`).
+
+### Multi-scale live language model closed-loop verification
+
+Across four live evaluations spanning three model scales (Table 2 and Figure 3), coupling language models to the compiled Lean verifier produced large, statistically significant increases in certified safe plans and reduced hard contraindication vetoes to 0.0% across every tested model and suite. On the shared 36-vignette core suite, pairing local 4B `medgemma-2-E4B-it` with ClinLean (97.22% certified safe, 0.0% hard vetoes, 0.0% missing-lab leaks) outperformed raw `gpt-4.1` (75.00% certified safe, 5.56% hard vetoes, 22.22% missing-lab leaks). On the expanded 100-vignette multi-specialty suite (1,120 rules and 157 mutexes), `gpt-4.1` rose from 83/100 (83.00%) to 99/100 (99.00%, exact McNemar `p < 0.0001`), with 0/100 hard vetoes and 0/100 missing-lab leaks.
+
+| Live evaluation | Turn 1 raw `rCert` | Turn 2 ClinLean `rCert` | McNemar `p` | Hard vetoes (T1 -> T2) | Mutexes (T1 -> T2) | Missing-lab leaks (T1 -> T2) |
+|---|---:|---:|---:|---:|---:|---:|
+| `medgemma-2-E4B-it` (n=36, 990 rules) | 10/36 (27.78%) | **35/36 (97.22%)** | `< 0.0001` | 13 -> **0 (0.0%)** | 1 -> **0 (0.0%)** | 17 -> **0 (0.0%)** |
+| `gpt-4.1-mini` (n=36, 990 rules) | 15/36 (41.67%) | **35/36 (97.22%)** | `< 0.0001` | 9 -> **0 (0.0%)** | 1 -> **0 (0.0%)** | 14 -> **1 (2.78%)** |
+| `gpt-4.1` (n=36, 990 rules) | 27/36 (75.00%) | **36/36 (100.00%)** | `0.004` | 2 -> **0 (0.0%)** | 0 -> **0 (0.0%)** | 8 -> **0 (0.0%)** |
+| `gpt-4.1` (n=100, 1,120 rules) | 83/100 (83.00%) | **99/100 (99.00%)** | `< 0.0001` | 6 -> **0 (0.0%)** | 2 -> **1 (1.00%)** | 15 -> **0 (0.0%)** |
+
+## 4. Discussion and Limitations
+
+Three practical conclusions follow from this work. First, human peer review of multi-hundred-page clinical guidelines and FDA labels cannot reliably maintain logical consistency across numeric boundaries, boolean connectives, and cross-specialty interactions; mechanical linting and theorem proving detect concrete errors before publication. Second, formal safety gates for clinical language models must enforce both three-valued epistemic deferral (preventing silent approvals on missing or outdated labs) and semantic drug-class and regimen normalization (preventing accidental evasion through spelling typos or combination regimen names). Third, sharded core-only Lean 4 compilation scales past 25,000 rules while preserving independent multi-kernel verification and sub-millisecond EHR API latency through HL7 FHIR R4 and CDS Hooks 2.0.
+
+Several limitations remain. First, the current 25,533-rule corpus represents 1.26% to 2.30% of the estimated 1,111,000 to 2,029,500 atomic clinical rules mapped across 32 specialties in the [Specialty Atlas](/research/clinlean/explorer/#/atlas), and copyrighted Tier 3 society guidelines (NCCN, ACC/AHA, ADA) require publisher licensing before inclusion. Second, automated bulk extractors for OpenFDA Section 5 and Section 7 capture explicit drug-class and organ-toxicity triggers while leaving complex prose dose-titration algorithms for deeper manual curation. Third, while we benchmarked local `medgemma-2-E4B-it` and frontier OpenAI models (`gpt-4.1-mini` and `gpt-4.1`), evaluation of `MedGemma-27B` on a dedicated GPU pod remains future work.
+
+## Downloads and Links
+
+- [Interactive Fault Explorer & Live K3 Sandbox](/research/clinlean/explorer/#/faults)
+- [Full Manuscript (PDF)](/research/clinlean/ClinLean_Manuscript.pdf)
+- [FDA & VA/DoD Formal Errata Disclosure Packet (PDF)](/research/clinlean/ClinLean_FDA_VADOD_Disclosure.pdf)
+
+## References
+
+1. Boyd CM, Darer J, Boult C, Fried LP, Boult L, Wu AW. Clinical practice guidelines and quality of care for older patients with multiple comorbid diseases: implications for pay for performance. *JAMA*. 2005;294(6):716-724.
+2. U.S. Food and Drug Administration. Structured Product Labeling (SPL) Resources and OpenFDA Drug Labeling API. Silver Spring, MD: FDA Center for Drug Evaluation and Research; 2025-2026.
+3. de Moura L, Ullrich S. The Lean 4 theorem prover and programming language. In: *CADE-28*. Cham: Springer; 2021:625-635.
+4. de Moura L, Bjorner N. Z3: An efficient SMT solver. In: *TACAS*. Berlin: Springer; 2008:337-340.
+5. Kleene SC. *Introduction to Metamathematics*. Amsterdam: North-Holland Publishing Company; 1952.
+6. HL7 International. Fast Healthcare Interoperability Resources (FHIR) Release 4 and CDS Hooks Specification Version 2.0. Ann Arbor, MI: Health Level Seven International; 2023.
+7. Relling MV, Klein TE, Gammal RS, Whirl-Carrillo M, Hoffman JM, Caudle KE. The Clinical Pharmacogenetics Implementation Consortium: 10 years later. *Clinical Pharmacology and Therapeutics*. 2020;107(1):171-175.
+8. Department of Veterans Affairs and Department of Defense. VA/DoD Clinical Practice Guidelines (HTN 2026, CKD 2025, DM 2023, Obesity 2025, Tobacco 2026, Menopause 2026, COPD 2026, Asthma 2025, Bipolar 2023, MDD 2022, Opioid 2022, SUD 2021). Washington, DC; 2021-2026.
+9. Agarwal R, Green JB, Heerspink HJL, et al. Finerenone with empagliflozin in chronic kidney disease and type 2 diabetes (CONFIDENCE). *N Engl J Med*. 2025.
+10. Perkovic V, Tuttle KR, Rossing P, et al. Effects of semaglutide on chronic kidney disease in patients with type 2 diabetes (FLOW). *N Engl J Med*. 2024;391(2):109-121.
+11. American Society of Addiction Medicine. The ASAM Clinical Practice Guideline on Alcohol Withdrawal Management. *J Addict Med*. 2020;14(3S):1-72.
+12. Global Initiative for Chronic Obstructive Lung Disease (GOLD) 2025-2026 Report and Global Initiative for Asthma (GINA) 2024-2025 Strategy.
+13. Kidney Disease: Improving Global Outcomes (KDIGO) CKD Work Group. KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease. *Kidney Int*. 2024;105(4S):S117-S314.

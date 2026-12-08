@@ -19,6 +19,16 @@ export interface ResearchItem {
    the research index, so the two never disagree. */
 export const researchItems: ResearchItem[] = [
   {
+    href: "/research/clinlean/",
+    models: "Lean 4.35 · Z3 5.5 · MedGemma-2-E4B · GPT-4.1",
+    title: "ClinLean: Formal verification of clinical practice guidelines and FDA drug labels in Lean 4",
+    line: "We compiled 25,533 clinical rules and 269 drug exclusions across 12 open authorities into Lean 4.35.0, cataloged 190 verified contradictions and omissions, and lifted live language model certified safe prescribing to 97.2%–100% with zero hard contraindication vetoes.",
+    date: "2026-12-08",
+    kind: "Paper",
+    image: "/research/clinlean/fig3_llm_closed_loop.png",
+    alt: "Live closed-loop language model verification across MedGemma-2-E4B, GPT-4.1-mini, and GPT-4.1 showing certified safe plan rates rising to 97.2% through 100% with zero hard contraindication vetoes.",
+  },
+  {
     href: "/research/misheard-and-unquestioned/",
     models: "Whisper (small, large-v3-turbo) · Qwen3.5-4B · Qwen3-8B",
     title: "Misheard and unquestioned: one model rarely stops to confirm a misheard drug name until trained to ask",
