@@ -35,8 +35,8 @@ export const researchItems: ResearchItem[] = [
     line: "We compiled 25,533 verbatim-quoted rule records (187 hand-curated core rules plus structured federal and open-standard extractions) into Lean 4.35.0, cataloged 155 audited findings and published errata, and tested a three-valued logic safety gate in an offline browser sandbox.",
     date: "2026-12-08",
     kind: "Paper",
-    image: "/social/clinlean.jpg",
-    alt: "A colorful painting of a rain-slicked French Quarter street at dusk with glowing iron balconies and cathedral spires in the distance.",
+    image: "/images/research/tile-clinlean.svg",
+    alt: "Text diagram showing two clinical guideline rules (CKD add finerenone and HTN add spironolactone) when serum potassium is unknown. Standard binary logic defaults unknown to false, while Kleene three-valued logic in Lean 4 evaluates to unknown and holds the plan to order serum potassium.",
   },
   {
     href: "/research/misheard-and-unquestioned/",
