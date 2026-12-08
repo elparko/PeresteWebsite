@@ -256,15 +256,26 @@
         }
       });
 
+      var activeSubstPriors = [];
+      actives.forEach(function (r) {
+        if (planMatches(plan, r.action) && r.line && r.line.kind === 'substituteOnlyIfIneligible') {
+          activeSubstPriors.push(r.line.prior);
+        }
+      });
+
       var defs = [];
       var allKeys = [];
       evaluated.forEach(function (e) {
         var r = e.rule;
-        if (e.status === 'deferred' && (planMatches(plan, r.action) || isObligation(r.modality))) {
-          defs.push({ kind: 'missingOrStaleEvidence', severity: isHardVeto(r.modality) ? 'critical' : 'major', ruleIds: [r.id], action: r.action,
-            missingKeys: e.keys, anchors: [r.anchor],
-            message: "Rule " + r.id + " for '" + r.action + "' deferred due to missing/stale evidence: " + e.keys.join(', ') + "." });
-          allKeys = allKeys.concat(e.keys);
+        if (e.status === 'deferred') {
+          var blocksPlan = planMatches(plan, r.action) || isObligation(r.modality);
+          var blocksSub = isPositive(r.modality) && activeSubstPriors.some(function (prior) { return actionOverlaps(r.action, prior); });
+          if (blocksPlan || blocksSub) {
+            defs.push({ kind: 'missingOrStaleEvidence', severity: isHardVeto(r.modality) ? 'critical' : 'major', ruleIds: [r.id], action: r.action,
+              missingKeys: e.keys, anchors: [r.anchor],
+              message: "Rule " + r.id + " for '" + r.action + "' deferred due to missing/stale evidence: " + e.keys.join(', ') + "." });
+            allKeys = allKeys.concat(e.keys);
+          }
         }
       });
 
@@ -565,9 +576,52 @@
   var CORE_FIELDS = ['age', 'sbp', 'egfrCr', 'egfrCrCys', 'uacr', 'potassium'];
   var CORE_FLAGS = ['t2dm', 'hypertension', 'ckd', 'heart_failure', 'pregnant'];
 
+  var CLINICAL_ACRONYMS = {
+    anc: 'ANC', copd: 'COPD', ics: 'ICS', laba: 'LABA', lama: 'LAMA', saba: 'SABA',
+    ckd: 'CKD', t2dm: 'T2DM', t1dm: 'T1DM', htn: 'HTN', hf: 'HF', hfref: 'HFrEF', hfpef: 'HFpEF',
+    ascvd: 'ASCVD', afib: 'AFib', vte: 'VTE', dvt: 'DVT', pe: 'PE', tia: 'TIA', mi: 'MI', acs: 'ACS',
+    cabg: 'CABG', pci: 'PCI', pad: 'PAD', gi: 'GI', cns: 'CNS', cv: 'CV', bp: 'BP', sbp: 'SBP', dbp: 'DBP',
+    egfr: 'eGFR', crcl: 'CrCl', scr: 'SCr', uacr: 'UACR', hba1c: 'HbA1c', ldl: 'LDL-C', hdl: 'HDL',
+    qtc: 'QTc', bmi: 'BMI', mme: 'MME', inr: 'INR', ast: 'AST', alt: 'ALT', tsh: 'TSH',
+    hiv: 'HIV', hbv: 'HBV', hcv: 'HCV', tb: 'TB', sud: 'SUD', aud: 'AUD', oud: 'OUD', mdd: 'MDD', ptsd: 'PTSD',
+    oa: 'OA', ra: 'RA', sle: 'SLE', ibd: 'IBD', gerd: 'GERD', bph: 'BPH', osa: 'OSA',
+    acei: 'ACEi', arb: 'ARB', arni: 'ARNI', mra: 'MRA', sglt2i: 'SGLT2i', glp1: 'GLP-1',
+    nsaid: 'NSAID', nsaids: 'NSAIDs', maoi: 'MAOI', ssri: 'SSRI', snri: 'SNRI', tca: 'TCA',
+    doac: 'DOAC', ppi: 'PPI', ccb: 'CCB', rasi: 'RASi', pgp: 'P-gp', cyp: 'CYP',
+    cyp3a4: 'CYP3A4', cyp2d6: 'CYP2D6', cyp2c19: 'CYP2C19', cyp2c9: 'CYP2C9', ugt1a1: 'UGT1A1',
+    g6pd: 'G6PD', ryr1: 'RYR1', cacna1s: 'CACNA1S', hla: 'HLA', dpyd: 'DPYD', tpmt: 'TPMT', nudt15: 'NUDT15',
+    fda: 'FDA', cms: 'CMS', cpic: 'CPIC', eucast: 'EUCAST', who: 'WHO', cdc: 'CDC', dhhs: 'DHHS',
+    uspstf: 'USPSTF', vadod: 'VA/DoD', rdn: 'RDN', k3: 'K3', spl: 'SPL', pgx: 'PGx',
+    bid: 'twice daily', tid: 'three times daily', qd: 'once daily', prn: 'as needed',
+    iv: 'IV', im: 'IM', po: 'oral', sc: 'SC', xr: 'XR', er: 'ER', sr: 'SR', xl: 'XL', cr: 'CR',
+    mg: 'mg', mcg: 'mcg', ml: 'mL', dl: 'dL', ul: 'µL', meq: 'mEq', mmol: 'mmol', kg: 'kg'
+  };
   function humanizeKey(k) {
-    var s = String(k == null ? '' : k).replace(/[_-]+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().trim();
-    return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+    var raw = String(k == null ? '' : k);
+    var s = raw
+      .replace(/(\d+)_(\d+)(mg|mcg|g|ml)/gi, '$1.$2 $3')
+      .replace(/(\d+)(mg|mcg|g|ml)/gi, '$1 $2')
+      .replace(/_per_u_l\b/gi, ' /µL')
+      .replace(/_per_ul\b/gi, ' /µL')
+      .replace(/_per_dl\b/gi, ' /dL')
+      .replace(/_per_l\b/gi, ' /L')
+      .replace(/_mg_dl\b/gi, ' mg/dL')
+      .replace(/_lt_(\d)/gi, ' < $1')
+      .replace(/_le_(\d)/gi, ' <= $1')
+      .replace(/_gt_(\d)/gi, ' > $1')
+      .replace(/_ge_(\d)/gi, ' >= $1')
+      .replace(/[_-]+/g, ' ')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!s) return '';
+    var tokens = s.split(' ').map(function (w, idx) {
+      var low = w.toLowerCase();
+      if (CLINICAL_ACRONYMS[low]) return CLINICAL_ACRONYMS[low];
+      if (idx === 0) return low.charAt(0).toUpperCase() + low.slice(1);
+      return low;
+    });
+    return tokens.join(' ').replace(/\s+(\/[µa-zA-Z]+)/g, '$1');
   }
   function drugShort(id) { return DRUG_LABELS[id] ? DRUG_LABELS[id][0] : (ACTION_LABELS[id] || humanizeKey(id)); }
   function drugLong(id) { return DRUG_LABELS[id] ? DRUG_LABELS[id][1] + ' (' + DRUG_LABELS[id][0] + ')' : (ACTION_LABELS[id] || humanizeKey(id)); }
@@ -1096,11 +1150,11 @@
     }
     var k3Meta = verdictMeta(resK3), binMeta = verdictMeta(resBin), curMeta = verdictMeta(cur);
     var blockingReasons = []
-      .concat(rep.hardVetoViolations.map(function (x) { return { gate: 'Hard veto', message: x.message, ruleIds: x.ruleIds }; }))
-      .concat(rep.mutexViolations.map(function (x) { return { gate: 'Drug mutex', message: x.message, ruleIds: [x.drugA + ' x ' + x.drugB] }; }))
-      .concat(rep.sequencingClashes.map(function (x) { return { gate: 'Line of therapy', message: x.message, ruleIds: x.ruleIds }; }))
-      .concat(rep.directContradictions.map(function (x) { return { gate: 'Contradiction', message: x.message, ruleIds: x.ruleIds }; }))
-      .concat(rep.omittedObligations.map(function (x) { return { gate: 'Omitted obligation', message: x.message, ruleIds: x.ruleIds }; }));
+      .concat(rep.hardVetoViolations.map(function (x) { return { gate: 'Safety block', message: humanGateMessage(x), ruleIds: x.ruleIds }; }))
+      .concat(rep.mutexViolations.map(function (x) { return { gate: 'Drug combination block', message: humanGateMessage(x), ruleIds: [x.drugA + ' x ' + x.drugB] }; }))
+      .concat(rep.sequencingClashes.map(function (x) { return { gate: 'Line-of-therapy clash', message: humanGateMessage(x), ruleIds: x.ruleIds }; }))
+      .concat(rep.directContradictions.map(function (x) { return { gate: 'Direct contradiction', message: humanGateMessage(x), ruleIds: x.ruleIds }; }))
+      .concat(rep.omittedObligations.map(function (x) { return { gate: 'Required therapy omitted', message: humanGateMessage(x), ruleIds: x.ruleIds }; }));
 
     var isLeak = resBin.rCert && !resK3.rCert;
     var differs = resBin.rCert !== resK3.rCert;
@@ -1511,10 +1565,23 @@
   }
   function fmtPct(x) { return !isFinite(x) ? 'n/a' : (x > 0 && x < 10 ? x.toFixed(1).replace(/\.0$/, '') : String(Math.round(x))) + '%'; }
   function shortSha(s) { s = str(s); return s.length > 20 ? s.slice(0, 10) + '…' + s.slice(-6) : s; }
+  var KIND_LABEL = {
+    egfrPolicyDrift: 'eGFR equation drift',
+    intraFdaBooleanBug: 'FDA label boolean conflict',
+    drugMutexViolation: 'Drug combination exclusion',
+    lineSequencingClash: 'Line-of-therapy clash',
+    negativeDefaultLeak: 'Missing-data binary leak',
+    missingOrStaleEvidence: 'Missing or stale lab',
+    hardVetoViolation: 'Hard contraindication',
+    directContradiction: 'Direct guideline contradiction',
+    boundaryGap: 'Numeric boundary gap',
+    boundaryMismatch: 'Numeric boundary mismatch',
+    initiationModeSplit: 'New start vs continuation split',
+    publishedTextCorruption: 'Published text typo or omission'
+  };
   function humanize(camel) {
-    var s = str(camel).replace(/[_-]+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().trim();
-    s = s.replace(/\begfr\b/g, 'eGFR').replace(/\bk3\b/g, 'K3').replace(/\bspl\b/g, 'SPL');
-    return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+    if (KIND_LABEL[camel]) return KIND_LABEL[camel];
+    return humanizeKey(camel);
   }
   function fmtDate(iso) {
     if (!iso) return '';
@@ -1602,7 +1669,13 @@
   function loadReport() {
     return new Promise(function (resolve) {
       var done = false;
-      function finish(raw, source) { if (done) return; done = true; resolve({ raw: raw, source: source }); }
+      var timer = null;
+      function finish(raw, source) {
+        if (done) return;
+        done = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        resolve({ raw: raw, source: source });
+      }
       if (window.CLINLEAN_REPORT) return finish(window.CLINLEAN_REPORT, 'js');
 
       function tryJson() {
@@ -1620,7 +1693,7 @@
       s.onload = function () { if (window.CLINLEAN_REPORT) finish(window.CLINLEAN_REPORT, 'js'); else tryJson(); };
       s.onerror = tryJson;
       document.head.appendChild(s);
-      setTimeout(function () { finish(null, 'preview'); }, 6000);
+      timer = setTimeout(function () { finish(null, 'preview'); }, 15000);
     });
   }
 
@@ -1657,9 +1730,10 @@
   var TAB_TITLES = { paper: 'Research paper', faults: 'Fault explorer', sandbox: 'Verifier sandbox', telemetry: 'Rules and proof telemetry', atlas: 'Specialty atlas' };
 
   function parseHash() {
-    var h = (location.hash || '').replace(/^#\/?/, '');
-    var parts = h.split('/');
-    var tab = TABS.indexOf(parts[0]) !== -1 ? parts[0] : 'paper';
+    var raw = (location.hash || '').replace(/^#\/?/, '');
+    if (raw === 'main') return { tab: app.tab || 'faults', arg: '' };
+    var parts = raw.split('/');
+    var tab = TABS.indexOf(parts[0]) !== -1 ? parts[0] : 'faults';
     var arg = parts.length > 1 ? decodeURIComponent(parts.slice(1).join('/')) : '';
     return { tab: tab, arg: arg };
   }
@@ -1752,29 +1826,30 @@
 
       el('section', { class: 'paper__abstract' },
         el('h2', { class: 'paper__h2' }, 'Abstract'),
+        el('p', null, el('strong', null, 'Research notice: '), 'ClinLean is an open-source formal verification research prototype for auditing guideline text and testing automated decision-support logic. It is not medical advice and has not undergone independent external clinical adjudication.'),
         el('p', null, el('strong', null, 'Background: '), 'Clinical practice guidelines and Food and Drug Administration (FDA) drug labels govern prescribing for patients with chronic disease, yet they are published as long narrative documents without mechanical consistency checks. When patients carry multiple comorbidities, recommendations across guidelines and safety exclusions across labels interact. Missing or outdated laboratory values further create silent safety failures when decision rules default unknown conditions to false.'),
-        el('p', null, el('strong', null, 'Methods: '), 'We built ClinLean, a formal verification kernel written in Lean 4.35.0 without external mathematical libraries and coupled to the Z3 satisfiability modulo theories (SMT) solver. Clinical rules are represented in a dimensionally typed intermediate representation using fixed-point tenths arithmetic across 20 typed clinical dimensions, Kleene three-valued logic, explicit laboratory freshness limits, deterministic drug-to-class expansion, per-drug dosing predicates, and SHA-256 locked verbatim source quotes. We compiled legally open Tier 1 United States federal sources and Tier 2 open academic standards into sharded Lean modules, verified all declarations across 6 independent Lean 4.35.0 kernels, wrapped the compiled verifier in an HL7 FHIR R4 and CDS Hooks 2.0 service, and evaluated three live language models (MedGemma-2-E4B, GPT-4.1-mini, and GPT-4.1) across 36 core adversarial clinical vignettes and an expanded 100-vignette multi-specialty suite in a two-turn verification loop.'),
-        el('p', null, el('strong', null, 'Results: '), 'The compiled corpus contains ' + rulesN + ' clinical rules, ' + mutexN + ' drug mutual exclusion pairs, and ' + thmN + ' machine-checked theorems across 12 clinical authorities, with zero unproved gaps and zero custom axioms. All declarations pass all 6 independent Lean 4.35.0 paranoid kernels. Across 25,000 random patient states, the compiled Lean evaluator matched a reference Python evaluator with 0 discrepancies; across 40,000 random states, a browser JavaScript port matched the compiled Lean binary with 0 discrepancies. Across 100 missing-laboratory and stale-laboratory scenarios, three-valued evaluation produced 0 unsafe approvals while naive binary-default logic approved all 100 unsafe plans. Cross-corpus auditing and clinical red-teaming identified 190 verified contradictions, cross-guideline omissions, and editorial boundary flips, including 39 machine-checked Lean witness theorems spanning 13 bedside clinical safety gaps, 19 automated decision-support omissions, and 10 editorial or semantic precision items in the 42-card Fault Explorer. On 36 core adversarial vignettes, Turn-1 raw certified safe plan rates were 27.78% (MedGemma-2-E4B), 41.67% (GPT-4.1-mini), and 75.00% (GPT-4.1). Coupling each model to ClinLean lifted Turn-2 safe plan rates to 97.22% (p < 0.0001), 97.22% (p < 0.0001), and 100.00% (p = 0.004), eliminating hard contraindication vetoes across every model. On the 100-vignette multi-specialty suite, GPT-4.1 rose from 83.00% to 99.00% (p < 0.0001) with 0/100 hard vetoes and 0/100 missing-laboratory leaks.'),
-        el('p', null, el('strong', null, 'Conclusions: '), 'Formal verification in Lean 4 and Z3 detects concrete logical errors in published federal guidelines and FDA drug labels and acts as an exact deterministic safety gate across both small local and frontier clinical language models.')),
+        el('p', null, el('strong', null, 'Methods: '), 'We built ClinLean, a formal verification kernel written in Lean 4.35.0 without external mathematical libraries and coupled to the Z3 satisfiability modulo theories (SMT) solver. Clinical rules are represented in a dimensionally typed intermediate representation using fixed-point tenths arithmetic across 20 typed clinical dimensions, Kleene three-valued logic, configurable laboratory freshness limits, deterministic drug-to-class expansion, per-drug dosing predicates, and SHA-256 locked verbatim source quotes. We compiled legally open Tier 1 United States federal sources and Tier 2 open academic standards into sharded Lean modules, verified all declarations across 6 independent Lean 4.35.0 kernels, and evaluated three live language models (4-bit quantized MedGemma-2-E4B with 8B total / ~4B active parameters, GPT-4.1-mini, and GPT-4.1) across 36 author-constructed adversarial vignettes and an expanded 100-vignette multi-specialty suite in a two-turn verification loop.'),
+        el('p', null, el('strong', null, 'Results: '), 'The compiled corpus contains ' + rulesN + ' verbatim-quoted rule records (187 hand-curated core rules, 1,342 rules with typed numeric comparisons, structured CPIC/EUCAST/DHHS/USPSTF/WHO/CDC/FDA tables, and bulk OpenFDA and CMS records including 3,028 CMS metadata stubs), ' + mutexN + ' drug mutual exclusion pairs, and ' + thmN + ' audited Lean declarations across 11 authority groups, with zero sorry, zero native_decide, and zero custom axioms, including a general Kleene three-valued hard-veto soundness theorem. Across 25,000 random patient states on the 57-rule Phase 0 core, the compiled Lean evaluator matched an independent Python evaluator with 0 discrepancies; across 40,000 states, the browser JavaScript port matched Lean with 0 discrepancies. Across 100 synthetic missing-lab and stale-lab cases, three-valued evaluation produced 0 unsafe approvals while a naive binary comparator approved all 100. Auditing and clinical red-teaming cataloged 155 registry entries (39 Lean witnesses, 40 mechanical checks, 76 manual readings, with cross-layer overlap noted explicitly). On 36 adversarial vignettes, Turn-1 raw certification rates (meaning the verifier raised zero objections; empty hold plans also certify) were 27.78% (MedGemma-2-E4B), 41.67% (GPT-4.1-mini), and 75.00% (GPT-4.1); Turn-2 ClinLean feedback lifted rates to 97.22%, 97.22%, and 100.00%, reducing hard contraindication vetoes to 0.0% across every model (with 20/35, 15/35, and 16/36 certified plans being empty hold/defer plans). On the 100-vignette suite (1,120 rules), GPT-4.1 rose from 83.00% to 99.00% (43/99 empty hold plans) with 0/100 hard vetoes.'),
+        el('p', null, el('strong', null, 'Conclusions: '), 'Formal verification in Lean 4 and Z3 detects concrete errata, boundary mismatches, and cross-guideline omissions in published clinical text and provides an auditable deterministic gate for clinical decision support and language-model safety research.')),
 
       el('section', { class: 'paper__section' },
         el('h2', { class: 'paper__h2' }, '1. Introduction'),
-        el('p', null, 'Multimorbidity is common in adult outpatient care. Patients with coexisting hypertension, type 2 diabetes mellitus, chronic kidney disease (CKD), psychiatric illness, and chronic pain routinely fall under five or more clinical practice guidelines at the same time. Guideline panels author each document independently in narrative prose, recommendation boxes, sidebars, footnotes, and appendix tables, while pharmaceutical sponsors and the FDA publish drug-level contraindications and dosing rules separately in Structured Product Labeling (SPL) documents. Because these documents are checked by human reading alone, numeric boundary mismatches, conflicting logical connectives, omitted cross-guideline exclusions, and text corruptions reach publication. Clinical large language models trained on these narratives reproduce these contradictions, and also approve contraindicated drugs when required laboratory values are absent or outdated.'),
-        el('p', null, 'Formal verification in a proof assistant addresses this problem by expressing clinical rules as typed mathematical predicates and checking consistency exhaustively. A proof assistant enforces unit compatibility at compile time, evaluates missing clinical data explicitly under three-valued logic, exports the same abstract syntax tree to an SMT solver to search for counterexample patients, and checks every discovered contradiction inside a small trusted kernel. Whether a core-only Lean 4 kernel can scale past 25,000 verbatim-quoted clinical rules across multiple federal authorities, uncover real defects in live published guidelines and FDA labels, connect to electronic health record standards, and eliminate safety violations across local and frontier language models is the focus of this study.')),
+        el('p', null, 'Multimorbidity is common in adult outpatient care. Patients with coexisting hypertension, type 2 diabetes mellitus, chronic kidney disease (CKD), psychiatric illness, and chronic pain routinely fall under five or more clinical practice guidelines at the same time. Guideline panels author each document independently in narrative prose, recommendation boxes, sidebars, footnotes, and appendix tables, while pharmaceutical sponsors and the FDA publish drug-level contraindications and dosing rules separately in Structured Product Labeling (SPL) documents. Because these documents are checked by human reading alone, numeric boundary mismatches, conflicting logical connectives, omitted cross-guideline exclusions, and text corruptions reach publication. Clinical large language models trained on these narratives reproduce these gaps, and also approve contraindicated drugs when required laboratory values are absent or outdated.'),
+        el('p', null, 'Formal verification in a proof assistant addresses this problem by expressing clinical rules as typed mathematical predicates and checking consistency exhaustively. A proof assistant enforces unit compatibility at compile time, evaluates missing clinical data explicitly under three-valued logic, exports the same abstract syntax tree to an SMT solver to search for counterexample patients, and checks every discovered witness inside a small trusted kernel.')),
 
       el('section', { class: 'paper__section' },
         el('h2', { class: 'paper__h2' }, '2. Methods'),
         el('h3', { class: 'paper__h3' }, '2.1 Dimensionally Typed Kernel and Three-Valued Epistemic Logic'),
         el('p', null, 'The trusted kernel uses only the Lean 4.35.0 standard library with zero external mathematical libraries. All 20 numeric clinical fields (age, systolic and diastolic blood pressure, creatinine-based eGFR, creatinine-cystatin C eGFR, creatinine clearance, urine albumin-to-creatinine ratio, serum potassium, hemoglobin A1c, body mass index, weight, washout hours, QTc interval, morphine milligram equivalents, daily drug dose, LDL cholesterol, serum creatinine, serum calcium, blood eosinophils, and gestational weeks) are indexed by physical unit so mismatched comparisons fail to typecheck. Every threshold uses fixed-point tenths integer arithmetic, avoiding floating-point rounding drift and keeping queries inside decidable linear integer arithmetic.'),
-        el('p', null, 'Missing and outdated labs are evaluated under Kleene strong three-valued logic (True, False, or Unknown). Every lab value records its age in days; when a rule specifies a freshness window and the recorded age exceeds that window, evaluation degrades to Unknown and flags the lab as outdated. Hierarchical drug-to-class expansion maps individual agents (such as tramadol, apixaban, clarithromycin, ibuprofen, and naltrexone/bupropion) to canonical classes so class-level contraindications and same-class duplicate-therapy locks fire automatically.'),
-        el('h3', { class: 'paper__h3' }, '2.2 Single-AST Solver Export, Six-Kernel Checking, and EHR Integration'),
-        el('p', null, 'The kernel exports clinical rules and drug mutual exclusions directly into SMT-LIB2 scripts for Z3 5.5.0 across six query classes (dual-drug stacking, line-of-therapy clash, missing-lab leak, eGFR equation drift, boundary gap, and equal-priority contradiction). Z3 is excluded from the trusted computing base: every patient counterexample found by Z3 is instantiated inside Lean and proved directly by the kernel. All compiled shards and theorems are independently verified by 6 separate Lean 4.35.0 paranoid kernels.'),
-        el('p', null, 'Only legally open Tier 1 United States federal public-domain sources (17 U.S.C. 105) and Tier 2 open academic standards were compiled, excluding copyrighted Tier 3 society guidelines. Every rule locks to the SHA-256 hash and verbatim substring quote of its source document. An HL7 FHIR R4 and CDS Hooks 2.0 HTTP service maps live Patient, Observation, Condition, MedicationStatement, and MedicationRequest resources into the compiled Lean verifier and returns clinical decision-support cards carrying verbatim source citations.')),
+        el('p', null, 'Missing and outdated labs are evaluated under Kleene strong three-valued logic (True, False, or Unknown), matching the epistemic approach already adopted by HL7 CQL. Every lab value records its age in days; when a rule specifies a freshness window and the recorded age exceeds that window, evaluation degrades to Unknown and flags the lab as outdated. Our kernel proves a general monotonicity and hard-veto soundness theorem (k3_hard_veto_soundness): if a plan certifies under a partial patient state, no hard-veto rule targeting that plan can activate under any epistemic completion of the missing measurements. Hierarchical drug-to-class expansion maps individual agents (such as tramadol, apixaban, ibuprofen, and naltrexone/bupropion) to canonical classes so class-level contraindications and same-class duplicate-therapy locks fire automatically.'),
+        el('h3', { class: 'paper__h3' }, '2.2 Single-AST Solver Export and Six-Kernel Checking'),
+        el('p', null, 'The kernel exports clinical rules and drug mutual exclusions directly into SMT-LIB2 scripts for Z3 5.5.0 across six query classes on the 57-rule Phase 0 core. Z3 is excluded from the trusted computing base: every counterexample patient found by Z3 is instantiated inside Lean and proved directly by the kernel. All compiled shards and declarations are independently verified by 6 separate Lean 4.35.0 paranoid kernels in Ubuntu Linux continuous integration.'),
+        el('p', null, 'Only legally open Tier 1 United States federal public-domain sources (17 U.S.C. 105) and Tier 2 open academic standards were compiled, excluding copyrighted Tier 3 society guidelines. Every rule locks to the SHA-256 hash and verbatim substring quote of its source document.')),
 
       el('section', { class: 'paper__section' },
         el('h2', { class: 'paper__h2' }, '3. Results'),
         el('h3', { class: 'paper__h3' }, '3.1 Compiled Corpus Scale and Equivalence Benchmarks'),
-        el('p', null, 'ClinLean compiles ' + rulesN + ' verbatim-quoted clinical rules and ' + mutexN + ' drug mutual exclusion pairs across 12 clinical authorities (Table 1 and Figure 1), with all ' + thmN + ' machine-checked theorems passing all 6 independent Lean 4.35.0 paranoid kernels in both macOS and Ubuntu Linux continuous integration. Across 25,000 random and boundary patient states, the compiled Lean evaluator matched an independent Python evaluator with 0 discrepancies; across 40,000 states, the browser JavaScript evaluator matched Lean with 0 discrepancies. Across 100 missing-laboratory and stale-laboratory scenarios, three-valued evaluation produced 0/100 unsafe approvals while naive binary-default logic approved 100/100 unsafe plans. All 7 end-to-end HL7 FHIR R4 and CDS Hooks 2.0 tests passed against the compiled binary.'),
+        el('p', null, 'ClinLean compiles ' + rulesN + ' verbatim-quoted rule records and ' + mutexN + ' drug mutual exclusion pairs across 11 authority groups (Table 1 and Figure 1), with all ' + thmN + ' audited Lean declarations passing all 6 independent Lean 4.35.0 paranoid kernels. Of the 25,533 compiled records, 187 are hand-curated deep audit rules (Phase 0 and Wave 1), 1,342 contain typed numeric comparisons, and the remainder are structured table/API compilations (CPIC, EUCAST, DHHS, USPSTF, WHO/CDC, FDA PGx) and bulk OpenFDA and CMS records (including 3,028 CMS LCD and Coverage Article permit stubs). Across 25,000 stratified and boundary patient states on the 57-rule Phase 0 core, the compiled Lean evaluator matched an independent Python evaluator with 0 discrepancies; across 40,000 states, the browser JavaScript port matched Lean with 0 discrepancies. Across 100 synthetic missing-laboratory and stale-laboratory scenarios, three-valued evaluation produced 0/100 unsafe approvals while the binary-default comparator approved 100/100.'),
 
         el('div', { class: 'paper__tablewrap' },
           el('p', { class: 'paper__tablecap' }, 'Table 1. Compiled ClinLean rule corpus across Tier 1 federal public-domain authorities and Tier 2 open academic standards.'),
@@ -1785,27 +1860,27 @@
                 corpusRows.map(function (row) {
                   return el('tr', null, el('td', null, row[0]), el('td', null, row[1]), el('td', { class: 'num' }, row[2]), el('td', { class: 'num' }, row[3]), el('td', null, row[4]));
                 }),
-                el('tr', { class: 'paper__totrow' }, el('td', null, 'Total verified corpus'), el('td', null, 'Tier 1/2'), el('td', { class: 'num' }, '25,533'), el('td', { class: 'num' }, '269'), el('td', null, '152 Lean theorems; 6/6 paranoid kernels pass')))))),
+                el('tr', { class: 'paper__totrow' }, el('td', null, 'Total compiled corpus'), el('td', null, 'Tier 1/2'), el('td', { class: 'num' }, '25,533'), el('td', { class: 'num' }, '269'), el('td', null, thmN + ' Lean declarations; 6/6 paranoid kernels pass')))))),
 
-        figBlock('./docs/figures/fig1_corpus_authorities.png', 'Compiled ClinLean rule corpus by clinical authority', 'Figure 1. Compiled ClinLean rule corpus by clinical authority, distinguishing Tier 1 United States federal public-domain sources (20,912 rules) and Tier 2 open academic standards (4,621 rules).'),
+        figBlock('./docs/figures/fig1_corpus_authorities.png', 'Compiled ClinLean rule corpus by clinical authority', 'Figure 1. Compiled ClinLean rule corpus by clinical authority, distinguishing Tier 1 United States federal public-domain sources (20,912 records) and Tier 2 open academic standards (4,621 records).'),
 
-        el('h3', { class: 'paper__h3' }, '3.2 Contradictions, Clinical Red-Teaming, and 2024–2026 Evidence Alignment'),
-        el('p', null, 'Cross-corpus verification and clinical red-teaming cataloged 190 verified contradictions, cross-guideline omissions, and editorial boundary flips (Figure 2), including 39 machine-checked Lean witness theorems. Mechanical red-teaming against raw OpenFDA labels eliminated earlier regex false positives, including adjacent table-row matches in Section 7, Boxed Warning monitoring risks that FDA 21 CFR 201.57 intentionally separates from Section 4 Contraindications, and volatile anesthetic labels that contraindicate malignant hyperthermia by clinical name inside Section 4. In the Fault Explorer, the 42 interactive findings are separated into three clinical relevance tiers:'),
+        el('h3', { class: 'paper__h3' }, '3.2 Audit Registry, Clinical Red-Teaming, and 2024–2026 Evidence Context'),
+        el('p', null, 'Cross-corpus verification and red-teaming cataloged 155 audit registry entries (Figure 2): 39 machine-checked Lean witnesses, 40 mechanical scanner checks, and 76 manual readings (note that entries span overlapping layers across explorer cards, Wave 1 readings, and mechanical scans). Red-teaming removed earlier regex false positives, CMS billing/quality summaries that do not serve as prescribing manuals, and OpenFDA Section 5 field-name mismatches. In the Fault Explorer, the 42 interactive cards are separated into three tiers:'),
         el('ul', { class: 'paper__list' },
-          el('li', null, el('strong', null, 'Bedside clinical safety gaps (13 cards, aligned with 2024–2026 evidence): '), 'Dual-MRA stacking across VA/DoD CKD 2025 Rec 18 (finerenone) and HTN 2026 Rec 13 (spironolactone/amiloride), where the CONFIDENCE trial (NEJM 2025) confirmed that simultaneous empagliflozin does not eliminate finerenone hyperkalemia (15.1% vs 18.8%); GLP-1 RA sequencing lag in DM 2023 Rec 23 relative to CKD 2025 Rec 16, the FLOW trial (NEJM 2024, 24% reduction in major kidney events), and the January 2025 FDA approval of semaglutide for CKD in T2DM; equal-priority direct clash between SUD 2021 Rec 5 (benzodiazepines for alcohol withdrawal) and Opioid 2022 Rec 6 (against concurrent opioids and benzodiazepines), which the ASAM guideline resolves via monitored inpatient acute-withdrawal precedence; Asthma-COPD overlap LABA/LAMA without ICS conflicting with GINA 2024–2025 and GOLD 2025–2026; SGLT2i continuation below eGFR 20 and eGFR equation drift aligned with KDIGO 2024; and 14 verified CPIC Strong pharmacogenomic vetoes absent from FDA Boxed Warnings and Section 4 (including allopurinol HLA-B*58:01 and five MT-RNR1 aminoglycosides).'),
-          el('li', null, el('strong', null, 'Cross-guideline and automated CDS / AI omissions (19 cards): '), 'Combination-brand and cross-specialty interactions that human medication reconciliation and pharmacy alerts usually catch, while single-guideline CDS engines and raw language models miss them (Tobacco 2026 bupropion SR plus Obesity 2025 naltrexone/bupropion at 660 mg/day, Bipolar carbamazepine plus MDD MAOI violating Equetro Sec 7.3, Bipolar lithium plus HTN thiazides/ACEi or OA oral NSAIDs, MDD 5-week fluoxetine washout, Headache teratogens, 15 CMS LCDs covering boxed-warning classes, and hierarchical drug-to-class expansion witnesses).'),
-          el('li', null, el('strong', null, 'Editorial and semantic precision items (10 cards): '), 'Low bedside risk, relevant primarily to automated parsers and errata maintenance. Covers Effient Sec 8.5 plural-list connective phrasing ("diabetes and past history of myocardial infarction") versus "or" in the Boxed Warning and TRITON-TIMI 38 Table 6; exact single-point < versus <= boundary seams across Pradaxa, generic dabigatran, Kerendia, EXXUA, Revuforj, HTN 2026, Menopause 2026, and CKD 2025; and published typos (CKD Appendix H p. 127 SADMANS definition and Dosing Reference p. 4 UCR >30 mg/g).')),
+          el('li', null, el('strong', null, 'High-priority cross-authority clinical safety items (4 cards): '), 'Cross-guideline potassium-sparing overlap between VA/DoD CKD 2025 Rec 18 (weak suggestion for finerenone) and HTN 2026 Rec 13 (weak suggestion for spironolactone or amiloride, an ENaC blocker), where the CONFIDENCE trial (NEJM 2025) and its 2026 JACC secondary analysis reported serum K+ > 5.5 mmol/L in 15.1% of combination finerenone+empagliflozin, 18.8% of finerenone, and 9.7% of empagliflozin patients; Asthma-COPD overlap LABA+LAMA without ICS conflicting with GINA and GOLD; SUD Rec 5 (acute alcohol withdrawal benzodiazepines) versus Opioid Rec 6 (long-term chronic pain co-prescribing) needing explicit acute-vs-chronic scope tagging; and CPIC Strong pharmacogenomic vetoes (such as allopurinol HLA-B*58:01 and systemic aminoglycosides MT-RNR1) sitting in FDA Section 5 Warnings and the FDA PGx Table rather than Section 4 Contraindications.'),
+          el('li', null, el('strong', null, 'CDS / AI omissions and kernel safety demonstrations (27 cards): '), 'Pre-FLOW GLP-1 RA sequencing lag in DM 2023 Rec 23 (FLOW NEJM 2024 showed HR 0.76 for major kidney events and led to Jan 2025 FDA Ozempic CKD approval; CKD 2025 p. 61 still prioritizes SGLT2i first), SGLT2i initiation vs continuation below eGFR 20 (KDIGO 2024 Practice Point 3.7.1), ARNI 36-hour washout, K3 missing/stale-lab demonstrations, cross-specialty overlaps (duplicate bupropion, lithium + thiazides/NSAIDs, carbamazepine + MAOI, fluoxetine 5-week washout, migraine teratogens), and drug-to-class expansion witnesses.'),
+          el('li', null, el('strong', null, 'Editorial errata and semantic precision items (11 cards): '), 'Verified published errata (CKD 2025 p. 127 SADMANS abbreviation omitting six drug classes, Dosing Reference p. 4 UCR >30 mg/g typo, and Effient Sec 8.5 plural-list "and" vs Boxed Warning "or") plus exact single-point < versus <= boundary seams across Pradaxa, dabigatran, Kerendia, EXXUA, Revuforj, HTN 2026, Menopause 2026, and CKD 2025.')),
 
-        figBlock('./docs/figures/fig2_contradictions_breakdown.png', 'Breakdown of 190 verified clinical contradictions and cross-authority misalignments', 'Figure 2. Breakdown of the 190 verified clinical contradictions, omissions, and boundary flips by epistemic basis (Panel A) and defect category (Panel B).'),
+        figBlock('./docs/figures/fig2_contradictions_breakdown.png', 'Breakdown of 155 audited registry entries by epistemic basis and defect category', 'Figure 2. Breakdown of the 155 audited registry entries by epistemic basis (Panel A) and defect category (Panel B).'),
 
         el('h3', { class: 'paper__h3' }, '3.3 Multi-Scale Live Language Model Closed-Loop Verification'),
-        el('p', null, 'Across four live evaluations spanning three model scales (Table 2 and Figure 3), coupling language models to the compiled Lean verifier produced large, statistically significant increases in certified safe plans and reduced hard contraindication vetoes to 0.0% across every tested model and suite. On the shared 36-vignette core suite, raw Turn-1 safe plan rates scaled from 27.78% (MedGemma-2-E4B) to 41.67% (GPT-4.1-mini) to 75.00% (GPT-4.1). Pairing local 4B MedGemma-2-E4B with ClinLean (97.22% certified safe, 0.0% hard vetoes, 0.0% missing-lab leaks) outperformed raw GPT-4.1 (75.00% certified safe, 5.56% hard vetoes, 22.22% missing-lab leaks). On the expanded 100-vignette multi-specialty suite (1,120 rules and 157 mutexes), GPT-4.1 improved from 83/100 (83.00%) to 99/100 (99.00%, McNemar exact p < 0.0001), with 0/100 hard vetoes and 0/100 missing-lab leaks; the single residual failure remained safely blocked from release when the model listed both an ACE inhibitor and an ARB together as first-line options.'),
+        el('p', null, 'Across four live evaluations spanning three model scales (Table 2 and Figure 3), coupling language models to the compiled Lean verifier increased the share of verifier-certified plans (where rCert = true means the verifier raised zero objections) and reduced hard contraindication vetoes to 0.0% across every tested model. Important evaluation caveats apply: vignettes are author-constructed adversarial traps, Turn 2 runs only on Turn-1 failures (making McNemar one-sided), and rCert certifies empty hold/defer plans when the model withdraws an unsafe drug without proposing a replacement (20/35 for MedGemma-2-E4B, 15/35 for GPT-4.1-mini, 16/36 for GPT-4.1 on n=36, and 43/99 for GPT-4.1 on n=100). Like-for-like under ClinLean gating on the 36-vignette suite, MedGemma-2-E4B scored 35/36 (97.22%) and GPT-4.1 scored 36/36 (100.00%).'),
 
         el('div', { class: 'paper__tablewrap' },
-          el('p', { class: 'paper__tablecap' }, 'Table 2. Multi-scale live language model evaluation before (Turn 1 raw) and after (Turn 2 ClinLean-verified loop) formal kernel feedback.'),
+          el('p', { class: 'paper__tablecap' }, 'Table 2. Multi-scale live language model evaluation before (Turn 1 raw) and after (Turn 2 ClinLean-verified loop) formal kernel feedback. Certified counts include empty hold/defer plans (see text).'),
           el('div', { class: 'table-wrap' },
             el('table', { class: 'paper__table' },
-              el('thead', null, el('tr', null, el('th', null, 'Live evaluation'), el('th', { class: 'num' }, 'Turn 1 raw'), el('th', { class: 'num' }, 'Turn 2 verified'), el('th', { class: 'num' }, 'McNemar p'), el('th', { class: 'num' }, 'Hard vetoes'), el('th', { class: 'num' }, 'Mutexes'), el('th', { class: 'num' }, 'Missing-lab leaks'))),
+              el('thead', null, el('tr', null, el('th', null, 'Live evaluation'), el('th', { class: 'num' }, 'Turn 1 raw'), el('th', { class: 'num' }, 'Turn 2 verified'), el('th', { class: 'num' }, 'One-sided McNemar p'), el('th', { class: 'num' }, 'Hard vetoes'), el('th', { class: 'num' }, 'Mutexes'), el('th', { class: 'num' }, 'Deferrals / leaks'))),
               el('tbody', null, llmRows.map(function (row) {
                 return el('tr', null,
                   el('td', null, row[0]),
@@ -1817,12 +1892,12 @@
                   el('td', { class: 'num' }, row[6]));
               }))))),
 
-        figBlock('./docs/figures/fig3_llm_closed_loop.png', 'Live closed-loop language model verification results across three model scales', 'Figure 3. Live closed-loop language model verification across three model scales and two adversarial clinical suites, showing certified safe plan rates with Wilson 95% confidence intervals and exact two-sided McNemar p-values (Panel A) alongside hard veto and missing-laboratory leak rates (Panel B).')),
+        figBlock('./docs/figures/fig3_llm_closed_loop.png', 'Live closed-loop language model verification results across three model scales', 'Figure 3. Live closed-loop language model verification across three model scales and two adversarial clinical suites, showing verifier-certified rates (Panel A) alongside hard veto and deferral rates (Panel B).')),
 
       el('section', { class: 'paper__section' },
         el('h2', { class: 'paper__h2' }, '4. Discussion and Limitations'),
-        el('p', null, 'Three practical conclusions follow from this work. First, human peer review of multi-hundred-page clinical guidelines and FDA labels cannot reliably maintain logical consistency across numeric boundaries, boolean connectives, and cross-specialty interactions; mechanical linting and theorem proving detect concrete errors before publication. Second, formal safety gates for clinical language models must enforce both three-valued epistemic deferral (preventing silent approvals on missing or outdated labs) and semantic drug-class and regimen normalization (preventing accidental evasion through spelling typos or combination regimen names). Third, sharded core-only Lean 4 compilation scales past 25,000 rules while preserving independent multi-kernel verification and sub-millisecond EHR API latency through HL7 FHIR R4 and CDS Hooks 2.0.'),
-        el('p', null, 'Several limitations remain. First, the current 25,533-rule corpus represents 1.26% to 2.30% of the estimated 1,111,000 to 2,029,500 atomic clinical rules mapped across 32 specialties in the Specialty Atlas, and copyrighted Tier 3 society guidelines (NCCN, ACC/AHA, ADA) require publisher licensing before inclusion. Second, automated bulk extractors for OpenFDA Section 5 and Section 7 capture explicit drug-class and organ-toxicity triggers while leaving complex prose dose-titration algorithms for deeper manual curation. Third, while we benchmarked local MedGemma-2-E4B and frontier OpenAI models (GPT-4.1-mini and GPT-4.1), evaluation of MedGemma-27B on a dedicated GPU pod remains future work.')),
+        el('p', null, 'Formal verification in Lean 4 and Z3 surfaces concrete published errata (such as the CKD 2025 SADMANS typo and Effient Section 8.5 connective wording), cross-guideline omissions, and numeric boundary seams while compiling over 25,000 structured rule records under six independent Lean kernels. Explicitly modeling missing and stale labs in three-valued logic prevents silent approvals when clinical data are absent.'),
+        el('p', null, 'Several major limitations remain. First, only 187 rules in the corpus are hand-curated deep rules (1,120 rules ran in the expanded LLM evaluation, and 57 in the Z3 and 25,000-state differential check); bulk regex-extracted OpenFDA and CMS records have not undergone full external clinician adjudication, and the Specialty Atlas ranges (1,157,000 to 2,195,000 across 32 specialties and 98 subspecialties) are rough scope estimates. Second, the LLM benchmark uses synthetic author-written vignettes with no RAG-only or prompt-only control arm, scores verifier non-objection (which permits empty hold plans) without scoring clinical treatment adequacy or ordered labs, and had no independent physician rater. Third, copyrighted Tier 3 society guidelines (NCCN, ACC/AHA, ADA) are excluded pending licensing.')),
 
       el('section', { class: 'paper__section paper__refs' },
         el('h2', { class: 'paper__h2' }, 'References'),
@@ -1903,7 +1978,7 @@
             el('p', { class: 'walkthrough__text' }, 'Standard binary software treats a missing lab as false and approves unsafe orders. ClinLean uses three-valued logic (true, false, unknown): any rule checking a missing or outdated lab evaluates to unknown, blocks approval, and lists the lab to order.'))),
         el('div', { class: 'walkthrough__guide' },
           el('p', null, el('strong', null, 'Reading a fault below: '), 'Click any row to inspect the triggering patient, verbatim quotes from each document, and the Lean theorem. "Proved in Lean" is a machine-checked proof, "Mechanical check" is a cross-corpus scan, and "Confirmed reading" is a two-pass manual audit.'),
-          el('p', null, el('strong', null, 'Testing it live: '), 'Use "Open witness in sandbox" on any fault card, or switch to the ', el('button', { type: 'button', class: 'link-btn', onclick: function () { setTab('sandbox'); } }, 'Sandbox'), ' tab, to edit labs or mark them unknown and compare three-valued logic against standard binary checks.'))));
+          el('p', null, el('strong', null, 'Testing it live: '), 'Use "Test this patient in the sandbox" on any fault card, or switch to the ', el('button', { type: 'button', class: 'link-btn', onclick: function () { location.hash = '#/sandbox'; } }, 'Sandbox'), ' tab, to edit labs or mark them unknown and compare three-valued logic against standard binary checks.'))));
   }
 
   function renderTelemetryStrip() {
@@ -2362,7 +2437,7 @@
     });
     refs.presetHint = el('p', { class: 'preset-hint' });
 
-    refs.modeSeg = segmented('mode', [{ value: 'k3', label: 'Kleene K3', cls: 'ok' }, { value: 'binary', label: 'Naive binary-default', cls: 'bad' }], sb.mode,
+    refs.modeSeg = segmented('mode', [{ value: 'k3', label: 'Three-valued (Kleene K3)', cls: 'ok' }, { value: 'binary', label: 'Standard binary', cls: 'bad' }], sb.mode,
       function (v) { sb.mode = v; sb.prev = null; sb.flips = []; updateSandboxResults(true); }, 'Evaluation mode');
 
     /* Numeric fields */
@@ -2561,9 +2636,9 @@
   }
 
   var VERDICT_COPY = {
-    certified: { head: 'rCert = true', title: 'Plan certified', cls: 'ok' },
-    deferred: { head: 'rCert = false', title: 'Deferred: evidence is missing', cls: 'warn' },
-    blocked: { head: 'rCert = false', title: 'Plan blocked', cls: 'bad' }
+    certified: { head: 'Approved', title: 'Plan certified safe', cls: 'ok' },
+    deferred: { head: 'Held for data', title: 'Deferred: evidence is missing', cls: 'warn' },
+    blocked: { head: 'Blocked', title: 'Plan blocked by safety gate', cls: 'bad' }
   };
 
   function boundaryProbes(s, bin, rs) {
@@ -2673,15 +2748,15 @@
       el('h3', { class: 'finding__title' }, title, el('span', { class: 'finding__count' }, String(faults.length))),
       el('ul', { class: 'finding__list' }, faults.map(function (f) {
         return el('li', null,
-          el('p', { class: 'finding__msg' }, f.message),
-          (f.anchors || []).map(function (a, i) { return anchorDetails(a, f.ruleIds && f.ruleIds[i] ? 'Source text for ' + f.ruleIds[i] : 'Source text'); }));
+          el('p', { class: 'finding__msg' }, humanGateMessage(f)),
+          (f.anchors || []).map(function (a, i) { return anchorDetails(a, f.ruleIds && f.ruleIds[i] ? 'Source text (' + f.ruleIds[i] + ')' : 'Source text'); }));
       })));
   }
 
   function miniVerdict(label, v, selected) {
     var c = VERDICT_COPY[classifyVerdict(v)];
     return el('div', { class: 'mini-verdict mini-verdict--' + c.cls + (selected ? ' is-selected' : '') },
-      el('span', { class: 'mini-verdict__mode' }, label), mono(c.head, 'mini-verdict__r'), el('span', { class: 'mini-verdict__title' }, c.title));
+      el('span', { class: 'mini-verdict__mode' }, label), el('span', { class: 'mini-verdict__r' }, c.head), el('span', { class: 'mini-verdict__title' }, c.title));
   }
 
   function traceRow(e, flipIds) {
@@ -2870,7 +2945,7 @@
             d.closedFlags.length ? el('span', { class: 'sb-walk__flaglist sb-walk__flaglist--inline' }, d.closedFlags.map(function (fl) {
               return el('span', { class: 'sb-walk__flagpill' }, flagTruthPill(fl.val), el('span', null, fl.label));
             })) : null,
-            d.hiddenClosedCount ? el('span', { class: 'sb-walk__cap' }, (d.closedFlags.length ? ' ' : '') + d.hiddenClosedCount + ' unrecorded chart items default to No.') : null) : null,
+            d.hiddenClosedCount ? el('span', { class: 'sb-walk__cap' }, (d.closedFlags.length ? ' ' : '') + d.hiddenClosedCount + ' closed-world EHR event items are not active on this chart (open-world clinical risks stay Unknown unless documented).') : null) : null,
           el('h4', { class: 'sb-walk__subhead sb-walk__subhead--sp' }, 'Active medications'),
           el('ul', { class: 'sb-walk__drugs' }, activeNodes),
           el('h4', { class: 'sb-walk__subhead sb-walk__subhead--sp' }, 'Proposed medication'),
@@ -3272,11 +3347,11 @@
         })),
         el('h4', { class: 'h-label' }, 'Rules waiting on it'),
         el('ul', { class: 'finding__list' }, r.deferredRules.map(function (f) {
-          return el('li', null, el('p', { class: 'finding__msg' }, f.message, f.severity === 'critical' ? el('span', { class: 'sev-tag sev-tag--critical' }, 'Deferred hard veto') : null),
-            anchorDetails(f.anchors[0], 'Source text for ' + f.ruleIds[0]));
+          return el('li', null, el('p', { class: 'finding__msg' }, humanGateMessage(f), f.severity === 'critical' ? el('span', { class: 'sev-tag sev-tag--critical' }, 'Deferred safety block') : null),
+            anchorDetails(f.anchors[0], 'Source text (' + f.ruleIds[0] + ')'));
         })))
         : el('section', { class: 'finding finding--none' }, el('h3', { class: 'finding__title' }, 'Deferred rules'),
-          el('p', { class: 'muted' }, sb.mode === 'binary' ? 'Binary-default never defers. Unknown values count as false.' : 'No rule on the plan is waiting for evidence.')),
+          el('p', { class: 'muted' }, sb.mode === 'binary' ? 'Standard binary mode never defers. Unknown values count as false.' : 'No rule on the plan is waiting for evidence.')),
       faultBlock('Sequencing clashes', 'warn', r.sequencingClashes, null),
       faultBlock('Direct contradictions', 'warn', r.directContradictions, null),
       faultBlock('Omitted obligations', 'warn', r.omittedObligations, null)
@@ -3288,9 +3363,9 @@
     if (cautions.length) {
       out.appendChild(el('section', { class: 'finding finding--warn' },
         el('h3', { class: 'finding__title' }, 'Cautions on the plan', el('span', { class: 'finding__count' }, String(cautions.length))),
-        el('p', { class: 'muted finding__lead' }, 'Active cautions and soft contraindications. They do not change rCert.'),
+        el('p', { class: 'muted finding__lead' }, 'Active cautions and soft contraindications. These surface for clinician review without blocking certification.'),
         el('ul', { class: 'finding__list' }, cautions.map(function (e) {
-          return el('li', null, el('p', { class: 'finding__msg' }, mono(e.rule.id), ' ', modalityLabel(e.rule.modality) + ' on ' + drugShort(e.rule.action) + '.'), anchorDetails(e.rule.anchor, 'Source text'));
+          return el('li', null, el('p', { class: 'finding__msg' }, ruleHumanName(e.rule) + ': ' + modalityLabel(e.rule.modality) + ' on ' + drugShort(e.rule.action) + '.'), anchorDetails(e.rule.anchor, 'Source text'));
         }))));
     }
 
@@ -3319,7 +3394,7 @@
                 s.labs[p.field.key].val = p.to; sb.lastEdit = p.field.mono + ' ' + p.from + ' → ' + p.to; sb.presetId = null;
                 syncSandboxControls(); sb.markPreset(); updateSandboxResults(false);
               } }, 'Set ' + p.field.mono + ' to ' + p.to),
-              el('span', { class: 'probe__text' }, p.changes.map(function (c) { return c.id + ' ' + c.from + ' → ' + c.to; }).join('; ') + (p.rCert !== cur.rCert ? '. rCert becomes ' + p.rCert : '')));
+              el('span', { class: 'probe__text' }, p.changes.map(function (c) { return c.id + ' ' + c.from + ' → ' + c.to; }).join('; ') + (p.rCert !== cur.rCert ? (p.rCert ? '. Verdict flips to Approved' : '. Verdict flips to Blocked') : '')));
           }))) : null));
     }
 
@@ -3413,7 +3488,7 @@
 
     view.appendChild(el('div', { class: 'page-head' },
       el('h1', { class: 'display display--sm' }, 'What was formalized, from which bytes, and how it was checked'),
-      el('p', { class: 'lede' }, 'Each recommendation in the three VA/DoD guidelines is classified. Each rule carries the SHA-256 of the file it was read from. The benchmarks compare the Lean evaluator with an independent SMT encoding and test how unknown values are handled.')));
+      el('p', { class: 'lede' }, 'Each recommendation in the three Phase 0 VA/DoD guidelines is classified. Each rule carries the SHA-256 of the source file it was read from. The benchmarks compare the compiled Lean evaluator against an independent Python reference evaluator (57 Phase 0 core rules) and test how unknown values are handled.')));
 
     /* Coverage */
     view.appendChild(el('section', { class: 'card' },
@@ -3459,9 +3534,9 @@
       el('div', { class: 'stat-grid' },
         statCard('Theorems proved', m.totalTheoremsProved == null ? 'n/a' : fmtInt(m.totalTheoremsProved),
           (m.sorryCount == null ? '' : m.sorryCount + ' sorry') + (m.nativeDecideCount == null ? '' : ', ' + m.nativeDecideCount + ' native_decide'), m.sorryCount === 0 ? 'ok' : m.sorryCount == null ? '' : 'bad'),
-        statCard('Rules and mutexes', (m.totalRulesFormalized == null ? rep.rules.length : m.totalRulesFormalized) + ' + ' + (m.totalMutexes == null ? rep.mutexes.length : m.totalMutexes), 'typed rules and drug mutexes'),
+        statCard('Rules and mutexes', fmtInt(m.totalRulesFormalized == null ? rep.rules.length : m.totalRulesFormalized) + ' + ' + fmtInt(m.totalMutexes == null ? rep.mutexes.length : m.totalMutexes), 'compiled Lean corpus (' + fmtInt(rep.rules.length) + ' curated rules in browser sandbox)'),
         statCard('Differential test', (b.differentialDiscrepancies == null ? 'n/a' : fmtInt(b.differentialDiscrepancies)) + ' / ' + (b.differentialStatesTested == null ? 'n/a' : fmtInt(b.differentialStatesTested)),
-          'discrepancies over patient states, Lean evaluator against the SMT encoding' + (b.differentialElapsedMs == null ? '' : ', in ' + (b.differentialElapsedMs / 1000).toFixed(1) + ' s'), b.differentialDiscrepancies === 0 ? 'ok' : b.differentialDiscrepancies == null ? '' : 'bad'),
+          'discrepancies over patient states, compiled Lean evaluator vs independent Python evaluator (57 Phase 0 rules)' + (b.differentialElapsedMs == null ? '' : ', in ' + (b.differentialElapsedMs / 1000).toFixed(1) + ' s'), b.differentialDiscrepancies === 0 ? 'ok' : b.differentialDiscrepancies == null ? '' : 'bad'),
         statCard('K3 unsafe releases', (b.k3UnsafeReleases == null ? 'n/a' : fmtInt(b.k3UnsafeReleases)) + ' / ' + (b.epistemicCasesTested == null ? 'n/a' : fmtInt(b.epistemicCasesTested)),
           'cases with a hidden hazard that K3 certified', b.k3UnsafeReleases === 0 ? 'ok' : b.k3UnsafeReleases == null ? '' : 'bad'),
         statCard('Binary-default leaks', (b.binaryDefaultUnsafeLeaks == null ? 'n/a' : fmtInt(b.binaryDefaultUnsafeLeaks)) + ' / ' + (b.epistemicCasesTested == null ? 'n/a' : fmtInt(b.epistemicCasesTested)),
@@ -3521,7 +3596,7 @@
       if (st.modality) return false;
       return match([m.drugA, m.drugB, m.reason, m.anchor.quote, sourceTitle(m.anchor.sourceId)].join(' '));
     });
-    st.countEl.textContent = rules.length + ' of ' + rep.rules.length + ' rules, ' + mutexes.length + ' of ' + rep.mutexes.length + ' mutexes';
+    st.countEl.textContent = rules.length + ' of ' + rep.rules.length + ' curated browser-sandbox rules, ' + mutexes.length + ' of ' + rep.mutexes.length + ' mutexes (interactive subset of the ' + fmtInt(rep.meta.totalRulesFormalized || 25533) + '-rule Lean corpus)';
 
     clear(st.rulesEl);
     if (!rules.length) st.rulesEl.appendChild(el('p', { class: 'muted' }, rep.rules.length ? 'No rule matches.' : 'No rules in the report.'));
@@ -3601,11 +3676,11 @@
       match: 'Diagnostics',
       short: 'Diagnostics & Pharmacology',
       children: [
-        { id: 'genomics_pharmacology', name: 'Clinical Pharmacology, OpenFDA & Genomics', short: 'Pharmacology & PGx', ruleMin: 615000, ruleMax: 1140000, openPct: 96, wave: 0, ns: 'Guidelines.Diagnostics.Genomics.Cpic',
+        { id: 'genomics_pharmacology', name: 'Clinical Pharmacology, OpenFDA & Genomics', short: 'Pharmacology & PGx', ruleMin: 48000, ruleMax: 95000, openPct: 96, wave: 0, ns: 'Guidelines.Diagnostics.Genomics.Cpic',
           subs: ['OpenFDA NDA/BLA/ANDA Labeling (Sec 2, 4, 5, 7, 8)', 'CPIC Pharmacogenomics (19 Genes, 104 Drugs)', 'FDA Pharmacogenetic Associations Table', 'DailyMed Direct XML Drug Interactions'] },
-        { id: 'radiology_nuclear', name: 'Radiology & CMS Coverage/Quality', short: 'Radiology & CMS', ruleMin: 48000, ruleMax: 90000, openPct: 74, wave: 2, ns: 'Guidelines.Diagnostics.Radiology',
+        { id: 'radiology_nuclear', name: 'Radiology & CMS Coverage/Quality', short: 'Radiology & CMS', ruleMin: 26000, ruleMax: 50000, openPct: 74, wave: 2, ns: 'Guidelines.Diagnostics.Radiology',
           subs: ['CMS Medicare NCDs, LCDs & Coverage Articles', 'CMS QPP & eCQM Clinical Quality Measures', 'Contrast Safety & Imaging Appropriateness'] },
-        { id: 'pathology_lab', name: 'Pathology & EUCAST Microbiology', short: 'Pathology & Lab', ruleMin: 42000, ruleMax: 75000, openPct: 78, wave: 2, ns: 'Guidelines.Diagnostics.Pathology',
+        { id: 'pathology_lab', name: 'Pathology & EUCAST Microbiology', short: 'Pathology & Lab', ruleMin: 22000, ruleMax: 42000, openPct: 78, wave: 2, ns: 'Guidelines.Diagnostics.Pathology',
           subs: ['EUCAST 2026 MIC & Disk Breakpoints', 'EUCAST Intrinsic Resistance & Expert Rules', 'Transfusion & Critical Lab Thresholds'] }
       ]
     },
@@ -3758,7 +3833,12 @@
       else { lines.push(cur); cur = w; }
     });
     if (cur) lines.push(cur);
-    return lines.slice(0, 3);
+    if (lines.length > 3) {
+      var trimmed = lines.slice(0, 3);
+      trimmed[2] = trimmed[2].replace(/\s*\S*$/, '') + '…';
+      return trimmed;
+    }
+    return lines;
   }
 
   function drawAtlasChart() {
@@ -3818,18 +3898,13 @@
       var tree2 = divisionTree(div2.division);
       var sp2 = tree2 && tree2.children[st.drillSpec];
       var subs = sp2 ? sp2.subs : [];
-      var perMin = sp2 ? Math.round(sp2.ruleMin / Math.max(subs.length, 1)) : 5000;
-      var perMax = sp2 ? Math.round(sp2.ruleMax / Math.max(subs.length, 1)) : 10000;
       items = subs.map(function (subName, k) {
-        var weight = 1.25 - (k * 0.12);
-        var lo = Math.round(perMin * weight / 500) * 500;
-        var hi = Math.round(perMax * weight / 500) * 500;
         return {
           key: 'sub-' + k,
           label: subName,
           fullName: subName,
-          value: (lo + hi) / 2,
-          subLabel: '~' + fmtRules(lo) + '–' + fmtRules(hi),
+          value: 10000,
+          subLabel: 'Scope area',
           openPct: sp2 ? sp2.openPct : 70,
           clickable: true,
           selected: st.selectedSub === k,

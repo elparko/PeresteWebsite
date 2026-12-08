@@ -42,6 +42,13 @@ const cards: Record<string, SocialCard> = {
     description:
       "A searchable map of where a model's 884,736 units respond to drug names, doses, routes and frequencies.",
   },
+  "/research/clinlean/": {
+    image: "/social/clinlean.jpg",
+    alt: "A colorful painting of a rain-slicked French Quarter street at dusk with glowing iron balconies and cathedral spires in the distance.",
+    title: "ClinLean: Formal verification of clinical guidelines and FDA labels",
+    description:
+      "Auditing federal clinical guidelines and FDA drug labels in Lean 4 and Z3, with an interactive three-valued logic sandbox. Research prototype, not medical advice.",
+  },
 };
 
 export function socialCardFor(pathname: string): SocialCard {

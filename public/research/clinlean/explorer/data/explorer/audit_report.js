@@ -1,6 +1,6 @@
 window.CLINLEAN_REPORT = {
   "meta": {
-    "generatedAt": "2026-12-08T16:48:38.088631+00:00",
+    "generatedAt": "2026-12-08T17:55:49.748319+00:00",
     "leanVersion": "Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
     "z3Version": "Z3 version 5.5.0 - 64 bit",
     "paranoidKernels": [
@@ -11,16 +11,16 @@ window.CLINLEAN_REPORT = {
       "con-leche",
       "con-ron"
     ],
-    "totalTheoremsProved": 152,
+    "totalTheoremsProved": 157,
     "sorryCount": 0,
     "nativeDecideCount": 0,
     "totalRulesFormalized": 25533,
     "totalMutexes": 269,
     "authoritiesCount": 12,
-    "contradictionsRegistryCount": 190,
+    "contradictionsRegistryCount": 155,
     "curatedSandboxRules": 187,
     "curatedSandboxMutexes": 40,
-    "buildTimeSeconds": 6.43
+    "buildTimeSeconds": 6.85
   },
   "corpus": {
     "sources": [
@@ -204,8 +204,8 @@ window.CLINLEAN_REPORT = {
         "id": "CPIC-PGx-Complete",
         "title": "CPIC Pharmacogenomics Guidelines (Strong + Moderate + Optional across 19+ Genes & 104+ Drugs)",
         "version": "CPIC API Live Snapshot (2026)",
-        "tier": "T1 (CC0 Public Domain)",
-        "sha256": "66c17ef2ef05309d03c99f50d8f731fd8c4227aeb57a6737f7d7c3ed39936753",
+        "tier": "T2 (CC0 Open Academic Standard)",
+        "sha256": "e0eb9336f48cd6bffc79cc2de6bdd31eeaea57b0597fbdf41634836d52f889cb",
         "pagesOrSections": "933 Strong+Moderate + 960 Optional rules (incl. HLA-B*57:01/*58:01/*15:02)",
         "totalRecs": 1893,
         "formalizedRules": 1893,
@@ -237,7 +237,7 @@ window.CLINLEAN_REPORT = {
         "id": "USPSTF-Grade-AB",
         "title": "U.S. Preventive Services Task Force (USPSTF) Active Grade A & B Screening Recommendations",
         "version": "USPSTF 2026 Active Portfolio",
-        "tier": "T1 (Public Domain Federal Preventive Services)",
+        "tier": "T2 (Open Preventive Standard)",
         "sha256": "d487bc10ddc3c75b3bf649981b1234dd110323488286f033dc25278f175af595",
         "pagesOrSections": "54 active Grade A & B preventive rules with exact age/sex predicates",
         "totalRecs": 54,
@@ -248,7 +248,7 @@ window.CLINLEAN_REPORT = {
         "id": "WHO-SMART-CDC-R4",
         "title": "WHO SMART Guidelines (Immunizations, ANC, HIV, Family Planning) + CDC Opioid R4 FHIR PlanDefinitions",
         "version": "WHO SMART FHIR IG + CDC Opioid R4 (2026)",
-        "tier": "T1 (Public Domain / CC-BY-SA-3.0-IGO)",
+        "tier": "T2 (CC-BY-SA-3.0-IGO / Federal CDC)",
         "sha256": "b3fbe8dfeb4f9bc717225fe369abfd3336a741d7b3474c895af0d2faa32a1341",
         "pagesOrSections": "66 WHO IMMZ/ANC + CDC Opioid R4 + 13 WHO HIV/FP PlanDefinitions",
         "totalRecs": 79,
@@ -258,8 +258,8 @@ window.CLINLEAN_REPORT = {
       {
         "id": "EUCAST-2026-Complete",
         "title": "EUCAST Expert Interpretive Rules + 2026 Clinical MIC & Disk Diffusion Breakpoints",
-        "version": "EUCAST Clinical Breakpoint Tables v16.0 (2026)",
-        "tier": "T1 (Open Scientific Standard)",
+        "version": "EUCAST Clinical Breakpoint Tables v16.1 (2026)",
+        "tier": "T2 (Open Scientific Standard)",
         "sha256": "afa537f6cc4d849565eb488668804883a17e8abbac7d57e02a934498595ff521",
         "pagesOrSections": "1266 Expert + 755 MIC + 574 Disk = 2595 microbiology rules",
         "totalRecs": 2595,
@@ -278,6 +278,39 @@ window.CLINLEAN_REPORT = {
         "url": "https://open.fda.gov/apis/drug/label/"
       },
       {
+        "id": "OpenFDA-Wave3-Sec7-Full",
+        "title": "OpenFDA Wave 3 Section 7 Drug Interactions and Contraindication Planes",
+        "version": "OpenFDA Wave 3 Bulk Label Extract (2026)",
+        "tier": "T1 (Public Domain Federal FDA Labels)",
+        "sha256": "cf08e9edd279619bee5cfe383f640a1daeb3897b4f88faf1894430e28ed2dcc6",
+        "pagesOrSections": "30 shards (7257 rules + 119 hard DDI mutexes)",
+        "totalRecs": 7257,
+        "formalizedRules": 7257,
+        "url": "https://open.fda.gov/apis/drug/label/"
+      },
+      {
+        "id": "OpenFDA-Sec5-Warnings",
+        "title": "OpenFDA Section 5 Warnings and Precautions Organ-Toxicity Rules (1,474 Drugs)",
+        "version": "OpenFDA Section 5 Bulk Extract (2026)",
+        "tier": "T1 (Public Domain Federal FDA Labels)",
+        "sha256": "c939b5f700bf08768b461f712013b90b93a256a5509250dc695275d175ea642c",
+        "pagesOrSections": "12 shards (3802 organ-toxicity warning triggers across 1,474 drugs)",
+        "totalRecs": 3802,
+        "formalizedRules": 3802,
+        "url": "https://open.fda.gov/apis/drug/label/"
+      },
+      {
+        "id": "DailyMed-Direct-XML-Sec7",
+        "title": "DailyMed Direct SHA-Locked XML Section 7 Drug Interaction Restoration (34 RLD XMLs)",
+        "version": "DailyMed SPL XML Archive (2026)",
+        "tier": "T1 (Public Domain Federal FDA SPL XML)",
+        "sha256": "b24b9adeaa0b9832bd1db8c6dd0d09cf9562b2aafa901111c0e4e2b00b875c26",
+        "pagesOrSections": "34 RLD XMLs (153 Section 7 interaction rules)",
+        "totalRecs": 153,
+        "formalizedRules": 153,
+        "url": "https://dailymed.nlm.nih.gov/dailymed/"
+      },
+      {
         "id": "CMS-Federal-NCD-eCQM-QPP",
         "title": "CMS Medicare National Coverage Determinations (NCDs), eCQM CQL & QPP 2027 Clinical Quality Measures",
         "version": "CMS NCD + eCQM QI-Core 2024 + QPP 2027",
@@ -289,10 +322,32 @@ window.CLINLEAN_REPORT = {
         "url": "https://qpp.cms.gov/"
       },
       {
+        "id": "CMS-Medicare-LCDs",
+        "title": "CMS Medicare Final Local Coverage Determinations (LCDs)",
+        "version": "CMS Medicare Coverage Database (2026)",
+        "tier": "T1 (Public Domain Federal CMS)",
+        "sha256": "b5a2a76ba08b1b2d60e6168d24367837589fbf245ef0f2bd64c88cc21a2cf5cb",
+        "pagesOrSections": "930 Medicare Final LCD records (metadata permit stubs)",
+        "totalRecs": 930,
+        "formalizedRules": 930,
+        "url": "https://www.cms.gov/medicare-coverage-database/"
+      },
+      {
+        "id": "CMS-Medicare-Articles",
+        "title": "CMS Medicare Billing and Coverage Articles",
+        "version": "CMS Medicare Coverage Database (2026)",
+        "tier": "T1 (Public Domain Federal CMS)",
+        "sha256": "0f84bc99b6d0b145fbfa1d8f691027cfe3426f421c8414f31613f381cef81e0a",
+        "pagesOrSections": "2098 Medicare Coverage Article records (metadata permit stubs)",
+        "totalRecs": 2098,
+        "formalizedRules": 2098,
+        "url": "https://www.cms.gov/medicare-coverage-database/"
+      },
+      {
         "id": "HL7-CQF-CDS-CQL",
         "title": "HL7 / Clinical Quality Framework (CQF) HIV & Lung Cancer Screening CQL Decision Support Rules",
         "version": "HL7 CQF FHIR/CQL IG (2026)",
-        "tier": "T1 (Open Standard / CC0)",
+        "tier": "T2 (Open Standard / CC0)",
         "sha256": "4b1bd325441352f3813bee85c945919a6dd853e3f336d1f472061a8d92b8e5e3",
         "pagesOrSections": "102 CQF HIV + Lung Cancer Screening CQL rules",
         "totalRecs": 102,
@@ -407,18 +462,18 @@ window.CLINLEAN_REPORT = {
       "uniqueFdaDrugsScanned": 2232,
       "cpicRulesScanned": 933,
       "intraFdaBoundaryFlips": 9,
-      "cpicStrongVetoesAlignedInFdaBwCi": 16,
-      "cpicStrongVetoesMissingFromFdaBwCi": 14,
+      "cpicStrongVetoesAlignedInFdaBwCi": 17,
+      "cpicStrongVetoesMissingFromFdaBwCi": 13,
       "vadodCrossCpgVsWave3Sec7Ddis": 1,
       "vadodRecsOmittingFdaTeratogenGuard": 2,
       "cmsLcdsCoveringBoxedWarningClasses": 15,
-      "totalMisalignmentCandidates": 41
+      "totalMisalignmentCandidates": 40
     }
   },
   "benchmarks": {
     "differentialStatesTested": 25000,
     "differentialDiscrepancies": 0,
-    "differentialElapsedMs": 5742.6,
+    "differentialElapsedMs": 6102.3,
     "epistemicCasesTested": 100,
     "k3UnsafeReleases": 0,
     "binaryDefaultUnsafeLeaks": 100,
@@ -426,38 +481,38 @@ window.CLINLEAN_REPORT = {
       {
         "kind": "mutex-stacking",
         "status": "sat",
-        "elapsedMs": 45.6,
+        "elapsedMs": 58.0,
         "witnessSummary": "Z3 synthesized a real T2DM+CKD+HTN patient on triple therapy where CKD Rec 18 (finerenone) and HTN Rec 13 (spironolactone/amiloride) fire simultaneously across DrugMutex."
       },
       {
         "kind": "sequencing-conflict",
         "status": "sat",
-        "elapsedMs": 44.4,
+        "elapsedMs": 49.9,
         "witnessSummary": "Z3 synthesized a T2DM+CKD+albuminuria patient eligible for SGLT2i where DM 2023 Rec 23 (substituteOnlyIfIneligible sglt2i) clashes with CKD 2025 Rec 16 (addOnTo acei_or_arb)."
       },
       {
         "kind": "negative-default-leak",
         "status": "sat",
-        "elapsedMs": 46.7,
+        "elapsedMs": 50.9,
         "witnessSummary": "Z3 synthesized a patient with missing/stale K+ or open-world contraindication where K3 defers/blocks while binary-default approves."
       },
       {
         "kind": "egfr-drift",
         "status": "sat",
-        "elapsedMs": 48.9,
+        "elapsedMs": 52.3,
         "witnessSummary": "Z3 synthesized a patient with |eGFR_Cr - eGFR_CrCys| <= 15 mL/min/1.73m2 where switching equations flips HTN p.45 spironolactone guard / Rec 21 RDN / CKD thresholds."
       },
       {
         "kind": "boundary-gap",
         "status": "sat",
-        "elapsedMs": 42.0,
+        "elapsedMs": 43.9,
         "witnessSummary": "Z3 synthesized a complete known patient state falling in a guideline dead zone (e.g., exact boundary eGFR 30.0 / SBP 130-140) where no rule fires."
       },
       {
         "kind": "direct-contradiction",
         "status": "unsat",
-        "elapsedMs": 38.9,
-        "witnessSummary": "UNSAT: FDA Boxed Warnings & Contraindications (priority 200) cleanly dominate VA/DoD recommendations (priority 100); zero equal-priority direct contradictions exist."
+        "elapsedMs": 36.7,
+        "witnessSummary": "UNSAT within the Phase 0 cardio-renal-metabolic core (57 rules): FDA Boxed Warnings and Contraindications (priority 200) cleanly dominate VA/DoD recommendations (priority 100). Equal-priority contradictions in other domains (such as FAULT-20 in SUD vs Opioid guidelines) are caught in Wave 1 cross-guideline audits."
       }
     ]
   },
@@ -475,9 +530,9 @@ window.CLINLEAN_REPORT = {
         "Endocrinology",
         "Primary Care"
       ],
-      "summary": "VA/DoD CKD 2025 Rec 18 recommends adding finerenone (eGFR >= 25, K+ < 4.8) while VA/DoD HTN 2026 Rec 13 independently recommends adding spironolactone or amiloride on triple therapy (SBP >= 130) with zero cross-guideline mutual-exclusion guard.",
-      "clinicalImpact": "Simultaneous prescription of a non-steroidal MRA (finerenone) and steroidal MRA (spironolactone) or ENaC blocker (amiloride) causes severe additive hyperkalemia and acute kidney injury.",
-      "literatureUpdate": "The CONFIDENCE randomized trial (NEJM 2025; Agarwal et al.) showed simultaneous finerenone plus empagliflozin reduced UACR by 52% at 180 days (29% greater reduction with combination therapy over finerenone alone, P < 0.001). Hyperkalemia still occurred in 15.1% of the combination arm and 18.8% of the finerenone arm, confirming that SGLT2i co-therapy does not remove MRA hyperkalemia risk and that HTN 2026 Rec 13 needs an explicit exclusion against concurrent finerenone.",
+      "summary": "VA/DoD CKD 2025 Rec 18 suggests adding finerenone (weak recommendation; eGFR >= 25, K+ < 4.8) while VA/DoD HTN 2026 Rec 13 independently suggests adding spironolactone or amiloride (an ENaC blocker, not an MRA) on triple therapy (SBP >= 130) without mentioning concurrent finerenone.",
+      "clinicalImpact": "Simultaneous prescription of a non-steroidal MRA (finerenone) and a steroidal MRA (spironolactone) or ENaC blocker (amiloride) causes additive hyperkalemia and acute kidney injury.",
+      "literatureUpdate": "The CONFIDENCE randomized trial (NEJM 2025; Agarwal et al.) showed simultaneous finerenone plus empagliflozin reduced UACR by 52% at 180 days (29% greater reduction over finerenone alone, P < 0.001). In the 2026 JACC secondary analysis, serum potassium > 5.5 mmol/L occurred in 15.1% of the combination arm, 18.8% of the finerenone arm, and 9.7% of the empagliflozin arm. CONFIDENCE did not test dual MRA therapy, but its hyperkalemia rates underscore why potassium-sparing recommendations across HTN and CKD should cross-reference each other.",
       "patientWitness": {
         "sbp": 138.0,
         "dbp": 84.0,
@@ -524,19 +579,19 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-02-GLP1-SEQUENCING",
-      "title": "GLP-1 RA Line-of-Therapy Clash (DM 2023 Rec 23 vs CKD 2025 Rec 16)",
+      "title": "GLP-1 RA Pre-FLOW Sequencing Lag (DM 2023 Rec 23 vs Post-FLOW CKD Evidence)",
       "status": "provedInLean",
       "leanTheorem": "Audit.CrossCpgWitnesses.witness_glp1_sequencing_clash",
-      "severity": "critical",
+      "severity": "major",
       "kind": "lineSequencingClash",
       "subspecialties": [
         "Endocrinology",
         "Nephrology",
         "Primary Care"
       ],
-      "summary": "VA/DoD DM 2023 Rec 23 restricts GLP-1 RA in T2DM+CKD to patients 'not good candidates for an SGLT2i' (substituteOnlyIfIneligible), whereas VA/DoD CKD 2025 Rec 16 recommends GLP-1 RA directly as add-on to ACEi/ARB regardless of SGLT2i eligibility.",
-      "clinicalImpact": "Automated order sets or LLMs consulting DM 2023 block or delay FLOW-trial-supported GLP-1 RA therapy in albuminuric diabetic CKD patients eligible for SGLT2i.",
-      "literatureUpdate": "The FLOW trial (NEJM 2024; Perkovic et al.) showed semaglutide cut major kidney disease events by 24% (HR 0.76) and all-cause mortality by 20% in T2DM with CKD, leading to January 2025 FDA approval of Ozempic for CKD progression and cardiovascular death. ADA Standards of Care (2025-2026) endorse combining RASi, SGLT2i, and semaglutide as independent pillars, making VA/DoD DM 2023 Rec 23 outdated relative to CKD 2025 Rec 16.",
+      "summary": "VA/DoD DM 2023 Rec 23 restricts GLP-1 RA in T2DM+CKD to patients 'not good candidates for an SGLT2i', while CKD 2025 Rec 16 (p. 61) suggests an SGLT2i before considering a GLP-1 RA as an add-on rather than barring combination use.",
+      "clinicalImpact": "Automated order sets or LLMs consulting DM 2023 Rec 23 alone can block FLOW-trial-supported GLP-1 RA add-on therapy in albuminuric diabetic CKD patients who are already eligible for SGLT2i.",
+      "literatureUpdate": "The FLOW trial (NEJM 2024; Perkovic et al.) showed semaglutide cut major kidney disease events by 24% (HR 0.76) and all-cause mortality by 20% in T2DM with CKD, leading to the January 2025 FDA approval of Ozempic for CKD progression and cardiovascular death. DM 2023 Rec 23 predates FLOW and should be updated to permit additive combination therapy.",
       "patientWitness": {
         "egfrCr": 48.0,
         "uacr": 150.0,
@@ -580,7 +635,7 @@ window.CLINLEAN_REPORT = {
           "quote": "We recommend adding a glucagon-like peptide-1 receptor agonist to an angiotensinconverting enzyme inhibitor or angiotensin II receptor blocker in patients with type 2 diabetes and albuminuric chronic kidney disease"
         }
       ],
-      "resolution": "Update VA/DoD DM 2023 Rec 23 to match post-FLOW CKD 2025 Rec 16 so GLP-1 RA stands as an additive pillar alongside RASi and SGLT2i.",
+      "resolution": "Update VA/DoD DM 2023 Rec 23 to reflect post-FLOW evidence permitting additive GLP-1 RA alongside RASi and SGLT2i.",
       "epistemicBasis": "provedInLean"
     },
     {
@@ -822,17 +877,17 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-07-ARNI-WASHOUT36H",
-      "title": "ARNI <-> ACEi 36-Hour Washout Hard Veto (Entresto & Zestril Sec 4)",
+      "title": "CDS Safety Gate Demo: ARNI <-> ACEi 36-Hour Washout (Entresto & Zestril Sec 4)",
       "status": "provedInLean",
       "leanTheorem": "Audit.CrossCpgWitnesses.witness_arni_acei_36h_washout_veto",
-      "severity": "critical",
+      "severity": "major",
       "kind": "hardVetoViolation",
       "subspecialties": [
         "Cardiology",
         "Nephrology"
       ],
-      "summary": "CKD 2025 Rec 17 suggests switching to sacubitril/valsartan in CKD+HF without encoding the mandatory 36-hour ACEi washout inside the Rec Box; Entresto & Zestril FDA SPL Sec 4 impose a hard contraindication when washout < 36h.",
-      "clinicalImpact": "Switching within 36 hours (e.g., 24h) triggers bradykinin-mediated airway angioedema; ClinLean enforces the hard veto via `washoutHours < 36h`.",
+      "summary": "CKD 2025 p. 62 notes the 36-hour ACEi washout in prose, while Rec 17's summary box omits it. This witness verifies that ClinLean enforces Entresto and Zestril FDA SPL Sec 4 whenever washout is under 36 hours.",
+      "clinicalImpact": "Switching within 36 hours (for example at 24 hours) triggers bradykinin-mediated airway angioedema; ClinLean enforces the hard contraindication whenever the recorded washout window is under 36 hours.",
       "patientWitness": {
         "sbp": 118.0,
         "potassium": 4.3,
@@ -866,24 +921,24 @@ window.CLINLEAN_REPORT = {
           "quote": "with concomitant use of ACE inhibitors. Do not administer within 36 hours of switching from or to an ACE inhibitor"
         }
       ],
-      "resolution": "Require verified washoutHours >= 36.0 prior to ARNI/ACEi transition in all EHR transition order sets.",
+      "resolution": "Require a verified washout interval of at least 36 hours prior to ARNI or ACEi transition in EHR transition order sets.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-08-SGLT2I-INIT-VS-CONT",
-      "title": "SGLT2i Initiation vs Continuation Split at eGFR = 18 (Jardiance Floor vs CKD Rec 15)",
+      "title": "CDS Safety Gate Demo: SGLT2i Initiation vs Continuation Split at eGFR = 18",
       "status": "provedInLean",
       "leanTheorem": "Audit.CrossCpgWitnesses.witness_sglt2i_init_vs_continuation",
-      "severity": "critical",
+      "severity": "major",
       "kind": "initiationModeSplit",
       "subspecialties": [
         "Nephrology",
         "Cardiology",
         "Endocrinology"
       ],
-      "summary": "At eGFR = 18 mL/min/1.73m2, new initiation of empagliflozin is blocked by the eGFR >= 20 floor (Jardiance Sec 8.6 / CKD Rec 15 p.59), whereas continuation until dialysis is explicitly recommended and certified.",
-      "clinicalImpact": "Stateless CDS systems without explicit `InitiationMode` either falsely discontinue life-prolonging SGLT2i at eGFR < 20 or unsafely initiate below trial floors.",
-      "literatureUpdate": "The KDIGO 2024 CKD Guideline (Rec 3.7.1) recommends continuing an established SGLT2i even after eGFR falls below 20 mL/min/1.73m2 until kidney replacement therapy begins, based on EMPA-KIDNEY and DAPA-CKD evidence. Stateless checks that apply only the initiation floor risk stopping beneficial therapy.",
+      "summary": "Guideline and label agree: at eGFR = 18 mL/min/1.73m2, new initiation of empagliflozin falls below the eGFR >= 20 trial initiation floor, whereas continuation until dialysis is supported. This witness verifies that ClinLean distinguishes initiation from continuation.",
+      "clinicalImpact": "Stateless CDS systems that do not distinguish new starts from ongoing therapy either falsely discontinue life-prolonging SGLT2i below eGFR 20 or unsafely initiate below trial floors.",
+      "literatureUpdate": "KDIGO 2024 CKD Guideline (ungraded Practice Point 3.7.1) supports continuing an established SGLT2i even after eGFR falls below 20 mL/min/1.73m2 until kidney replacement therapy begins, based on EMPA-KIDNEY and DAPA-CKD evidence.",
       "patientWitness": {
         "egfrCr": 18.0,
         "uacr": 350.0,
@@ -925,23 +980,23 @@ window.CLINLEAN_REPORT = {
           "quote": "did not enroll adult patients with an eGFR less than 20 mL/min/1.73 m 2 or on dialysis."
         }
       ],
-      "resolution": "Track `InitiationMode` (`newInitiation` vs `continuation`) as a first-class typed field in the clinical verification kernel.",
+      "resolution": "Track whether an order is a new initiation or continuation of existing therapy as an explicit field in clinical decision support.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-09-NEGATIVE-DEFAULT-LEAK",
-      "title": "Missing Serum Potassium Negative-Default Safety Leak (K3 vs Naive Binary Logic)",
+      "title": "CDS Safety Gate Demo: Missing Serum Potassium Under K3 vs Binary-Default Logic",
       "status": "provedInLean",
       "leanTheorem": "Audit.CrossCpgWitnesses.witness_missing_potassium_negative_default_leak",
-      "severity": "critical",
+      "severity": "major",
       "kind": "negativeDefaultLeak",
       "subspecialties": [
         "Nephrology",
         "Endocrinology",
         "Clinical Informatics"
       ],
-      "summary": "When baseline serum potassium is unknown, Kerendia FDA SPL Sec 2.1 forbids initiation (K+ > 5.0 unknown). Naive binary-default CDS maps `unknown -> false`, silently clearing the hard veto (`rCert = true`); Kleene K3 defers with `rCert = false` and exact `missingEvidence = ['potassium']`.",
-      "clinicalImpact": "Prevents silent prescribing of hyperkalemia-inducing MRAs without baseline electrolyte checks.",
+      "summary": "When baseline serum potassium is missing, Kerendia FDA SPL Sec 2.1 forbids initiation above 5.0 mEq/L. A naive binary comparator that maps unknown to false silently clears the check; three-valued K3 logic blocks certification and lists serum potassium as missing evidence.",
+      "clinicalImpact": "Demonstrates why automated prescribing gates must use three-valued logic (as in HL7 CQL and ClinLean) rather than defaulting missing labs to false.",
       "patientWitness": {
         "egfrCr": 42.0,
         "uacr": 150.0,
@@ -982,17 +1037,17 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-10-STALE-LAB-DEFER",
-      "title": "Stale Serum Potassium (120 Days > 90-Day TTL) Defers Finerenone Initiation",
+      "title": "CDS Safety Gate Demo: Stale Serum Potassium (120 Days > Configurable 90-Day Window)",
       "status": "provedInLean",
       "leanTheorem": "Audit.CrossCpgWitnesses.witness_stale_lab_defers_finerenone",
-      "severity": "critical",
+      "severity": "major",
       "kind": "missingOrStaleEvidence",
       "subspecialties": [
         "Nephrology",
         "Primary Care",
         "Clinical Informatics"
       ],
-      "summary": "A 120-day-old normal potassium (4.4 mEq/L) exceeds the 90-day freshness window; ClinLean kernel proves `stale_lab_is_unknown` and defers finerenone with `missingEvidence = ['potassium:stale']`.",
+      "summary": "Using ClinLean's configurable 90-day laboratory freshness policy (an implementation setting rather than a numeric cutoff in the FDA label), a 120-day-old potassium (4.4 mEq/L) degrades to Unknown and defers finerenone until a recent lab is obtained.",
       "clinicalImpact": "Prevents acting on outdated electrolyte panels in progressive CKD where potassium can rise rapidly.",
       "patientWitness": {
         "egfrCr": 42.0,
@@ -1026,23 +1081,23 @@ window.CLINLEAN_REPORT = {
           "quote": "Measure serum potassium levels and eGFR before initiation. Do not initiate treatment if serum potassium is > 5.0 mEq/L"
         }
       ],
-      "resolution": "Enforce typed `EVal.known val ageDays` freshness TTLs on every numeric lab predicate.",
+      "resolution": "Enforce explicit, site-configurable freshness windows on numeric laboratory prerequisites.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-11-EGFR-EQUATION-DRIFT",
-      "title": "eGFR Equation Drift (Cr-Only 46 vs Cr+CysC 39) Flips HTN p.45 Guard & Rec 21 RDN",
+      "title": "eGFR Equation Sensitivity (Synthetic Cr-Only 46 vs Cr+CysC 39 Across HTN Thresholds)",
       "status": "provedInLean",
       "leanTheorem": "Audit.CrossCpgWitnesses.witness_egfr_equation_drift",
-      "severity": "critical",
+      "severity": "major",
       "kind": "egfrPolicyDrift",
       "subspecialties": [
         "Nephrology",
         "Cardiology"
       ],
-      "summary": "CKD 2025 Rec 3 recommends combined Cr+CysC eGFR when eGFR < 60, whereas HTN 2026 p.45 spironolactone extreme-caution guard (<45) and Rec 21 renal denervation (>40) do not specify which equation governs. A realistic 7 mL/min/1.73m2 gap (46 vs 39) flips BOTH decisions.",
-      "clinicalImpact": "Same patient simultaneously clears spironolactone and renal denervation under Cr-only eGFR yet triggers caution and loses RDN eligibility under Cr+CysC.",
-      "literatureUpdate": "KDIGO 2024 CKD Guideline (Practice Point 4.2.3) endorses race-free eGFRcr over Cockcroft-Gault for routine dosing and recommends eGFRcr-cys for narrow-therapeutic-index drugs or muscle-mass extremes. Guidelines that omit which equation governs cutoffs near 40-45 mL/min/1.73m2 leave bedside dosing and procedure eligibility ambiguous.",
+      "summary": "CKD 2025 Rec 3 recommends combined Cr+CysC eGFR for risk prediction when eGFR < 60, whereas HTN 2026 p. 45 spironolactone caution (<45) and Rec 21 renal denervation (>40) do not state which equation governs. On a synthetic patient with a 7 mL/min/1.73m2 gap (46 vs 39), switching equations flips both thresholds.",
+      "clinicalImpact": "Illustrates how leaving the governing eGFR equation unspecified near 40-45 mL/min/1.73m2 creates implementation ambiguity in automated CDS.",
+      "literatureUpdate": "KDIGO 2024 CKD Guideline recommends using combined eGFRcr-cys when eGFRcr is less accurate or when clinical decisions depend on precise GFR estimation near dosing or procedure cutoffs.",
       "patientWitness": {
         "egfrCr": 46.0,
         "egfrCrCys": 39.0,
@@ -1085,22 +1140,22 @@ window.CLINLEAN_REPORT = {
           "quote": "In select individuals with resistant or uncontrolled hypertension, who have an estimated glomerular filtration rate (eGFR) above 40 mL/min/1.73m2, we suggest renal artery denervation to lower blood pressure, depending on patient characteristics and preferences."
         }
       ],
-      "resolution": "Explicitly declare `EgfrPolicy` per clinical threshold and audit Cr vs Cr+CysC discordance whenever eGFR < 60.",
+      "resolution": "Explicitly declare which eGFR equation governs each clinical cutoff and flag Cr vs Cr+CysC discordance whenever eGFR < 60.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-12-PREGNANCY-TERATOGEN",
-      "title": "Pregnancy Teratogen Boxed Warning Hard Veto (Zestril & Entresto) + Sex Axiom",
+      "title": "CDS Safety Gate Demo: Pregnancy Teratogen Override (Zestril & Entresto) + Sex Constraint",
       "status": "provedInLean",
       "leanTheorem": "Audit.CrossCpgWitnesses.witness_pregnancy_teratogen_veto",
-      "severity": "critical",
+      "severity": "major",
       "kind": "hardVetoViolation",
       "subspecialties": [
         "Obstetrics & Gynecology",
         "Cardiology",
         "Nephrology"
       ],
-      "summary": "Zestril and Entresto FDA Boxed Warnings enforce hard fetal-toxicity vetoes overriding VA/DoD HTN/CKD RASi recommendations when pregnant = t, while SMT physiological axiom `sex = male => pregnant = f` prevents biologically impossible false counterexamples.",
+      "summary": "Both VA/DoD guidelines and FDA Boxed Warnings agree that RAS blockers must be stopped in pregnancy. This witness verifies that priority-200 FDA fetal-toxicity rules override routine HTN/CKD recommendations during pregnancy without firing false alerts for male patients.",
       "clinicalImpact": "Blocks fetal renal dysplasia/death from RAS blockade in pregnancy without generating false-positive pregnancy alerts in male patients.",
       "patientWitness": {
         "sbp": 146.0,
@@ -1450,7 +1505,7 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-20-SUD-OPIOID-BENZO",
-      "title": "Equal-Priority Direct Contradiction: VA/DoD SUD Rec 5 (Alcohol Withdrawal Benzo) vs Opioid Rec 6 Hard Veto",
+      "title": "Cross-CPG Acuity Clash: VA/DoD SUD Rec 5 (Alcohol Withdrawal Benzo) vs Opioid Rec 6 (Chronic Co-Prescribing)",
       "status": "provedInLean",
       "leanTheorem": "Audit.GlobalComparisonWitnesses.witness_sud_vs_opioid_benzo_direct_contradiction",
       "severity": "critical",
@@ -1460,9 +1515,9 @@ window.CLINLEAN_REPORT = {
         "Pain Medicine",
         "Emergency Medicine"
       ],
-      "summary": "For a chronic-pain patient on long-term opioids presenting with moderate-to-severe alcohol withdrawal, VA/DoD SUD Rec 5 recommends benzodiazepines (priority 100) while VA/DoD Opioid Rec 6 hard-vetoes concurrent benzodiazepines (priority 100).",
-      "clinicalImpact": "Untreated severe alcohol withdrawal risks seizures and delirium tremens, while unmonitored opioid plus benzodiazepine co-administration risks fatal respiratory depression.",
-      "literatureUpdate": "The ASAM Clinical Practice Guideline on Alcohol Withdrawal Management resolves this conflict by giving acute moderate-to-severe alcohol withdrawal clinical precedence with symptom-triggered benzodiazepines (or phenobarbital in experienced inpatient units) inside a monitored setting (Level 2-WM or higher), alongside sedation holds, naloxone access, and baseline opioid or MOUD continuation. Neither VA/DoD guideline states this acuity tie-breaker.",
+      "summary": "For a chronic-pain patient on long-term opioids presenting with moderate-to-severe alcohol withdrawal, VA/DoD SUD Rec 5 recommends benzodiazepines while VA/DoD Opioid Rec 6 recommends against long-term concurrent opioids and benzodiazepines (while cross-referencing SUD). When both rules are encoded at equal priority without an acute-vs-chronic scope tag, they collide directly.",
+      "clinicalImpact": "Untreated severe alcohol withdrawal risks seizures and delirium tremens, while unmonitored opioid plus benzodiazepine co-administration risks fatal respiratory depression; automated CDS needs an explicit acute-withdrawal scope override.",
+      "literatureUpdate": "The ASAM Clinical Practice Guideline on Alcohol Withdrawal Management guides acute moderate-to-severe withdrawal care with symptom-triggered benzodiazepines (or phenobarbital in experienced inpatient settings) with monitoring appropriate to severity (including inpatient withdrawal management for high-risk cases). Encoding acute withdrawal separately from outpatient chronic pain avoids blocking urgent withdrawal treatment.",
       "patientWitness": {
         "flags": [
           "moderate_severe_alcohol_withdrawal",
@@ -1495,7 +1550,7 @@ window.CLINLEAN_REPORT = {
           "quote": "We recommend against the concurrent use of benzodiazepines and opioids for chronic pain"
         }
       ],
-      "resolution": "Explicitly carve out inpatient monitored alcohol-withdrawal protocols (or phenobarbital alternatives) from outpatient Opioid Rec 6.",
+      "resolution": "Tag inpatient acute alcohol-withdrawal protocols as separate from outpatient chronic-pain co-prescribing rules.",
       "epistemicBasis": "provedInLean"
     },
     {
@@ -1606,17 +1661,17 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-23-NALTREXONE-7D-VS-14D",
-      "title": "Intra-Guideline Washout Clash: VA/DoD SUD Naltrexone XR 7-Day (168h) Rec 17 vs 14-Day (336h) Appendix",
+      "title": "Intra-Guideline Washout Refinement: VA/DoD SUD Rec 17 (7-10 Days) vs Appendix Long-Acting Opioid Window",
       "status": "provedInLean",
       "leanTheorem": "Audit.GlobalComparisonWitnesses.witness_sud_naltrexone_washout_7d_vs_14d_clash",
-      "severity": "critical",
+      "severity": "major",
       "kind": "hardVetoViolation",
       "subspecialties": [
         "Psychiatry",
         "Addiction Medicine"
       ],
-      "summary": "At 200 hours (~8.3 days) after stopping buprenorphine or methadone, SUD Rec 17 (>= 168h / 7 days) fires positive while SUD Appendix and Vivitrol SPL (< 336h / 14 days for long-acting opioids) hard-veto naltrexone XR.",
-      "clinicalImpact": "Premature naltrexone XR administration precipitates severe, prolonged, refractory opioid withdrawal requiring inpatient or ICU stabilization.",
+      "summary": "VA/DoD SUD Rec 17 text states an opioid-free minimum of 7 to 10 days before starting naltrexone XR, while the appendix refines longer washouts (up to 14 days) for long-acting opioids such as buprenorphine or methadone. At 200 hours (~8.3 days), a naive 7-day rule fires positive while the long-acting appendix guard blocks initiation.",
+      "clinicalImpact": "Premature naltrexone XR administration after long-acting opioids precipitates severe, prolonged opioid withdrawal.",
       "patientWitness": {
         "washoutHours": 200.0,
         "flags": [
@@ -1647,7 +1702,7 @@ window.CLINLEAN_REPORT = {
           "quote": "• Receiving opioid agonists • Physiologic opioid dependence with use within past 7 – 10 days (up to 14 days with use of buprenorphine or methadone)"
         }
       ],
-      "resolution": "Differentiate short-acting (7d / 168h) vs long-acting buprenorphine/methadone (10-14d / 240-336h) washout prerequisites directly in Rec 17.",
+      "resolution": "Differentiate short-acting (7-10 days) vs long-acting buprenorphine/methadone (10-14 days) washout prerequisites explicitly when encoding Rec 17.",
       "epistemicBasis": "provedInLean"
     },
     {
@@ -1759,19 +1814,19 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-26-VADOD-VS-CDC-OPIOID-MME",
-      "title": "Cross-Authority Divergence: CDC Opioid R4 FHIR PlanDefinition vs VA/DoD 2022 Opioid CPG",
+      "title": "Cross-Authority Focus Difference: CDC 2022 Opioid R4 FHIR PlanDefinitions vs VA/DoD 2022 Opioid CPG",
       "status": "provedInLean",
       "leanTheorem": "Audit.GlobalComparisonWitnesses.witness_vadod_2022_vs_cdc_r4_opioid_mme_divergence",
-      "severity": "critical",
+      "severity": "major",
       "kind": "crossAuthorityDivergence",
       "subspecialties": [
         "Pain Medicine",
         "Primary Care",
         "Addiction Medicine"
       ],
-      "summary": "CDC Opioid R4 FHIR PlanDefinitions fire numeric MME escalation alerts while VA/DoD 2022 Opioid CPG deleted fixed numeric MME thresholds in favor of switching chronic-pain patients to buprenorphine (Rec 5).",
-      "clinicalImpact": "Veterans receiving care across VA and community health systems face divergent opioid stewardship triggers for identical 60 MME/day regimens.",
-      "literatureUpdate": "The 2022 CDC Clinical Practice Guideline for Prescribing Opioids removed hard MME ceilings from its prose recommendations, yet legacy CDC Opioid R4 FHIR PlanDefinitions still encode numeric MME alerts while VA/DoD 2022 Opioid Rec 5 prioritizes transitioning chronic-pain patients to buprenorphine.",
+      "summary": "CDC 2022 Opioid R4 FHIR PlanDefinitions (v2022.1.0) provide structured prescribing stewardship workflows while VA/DoD 2022 Opioid CPG emphasizes transitioning chronic-pain patients on long-term opioids to buprenorphine (Rec 5).",
+      "clinicalImpact": "Health systems combining CDC FHIR PlanDefinitions with VA/DoD recommendations need clear authority provenance tags so clinicians see which guidance drives each suggestion.",
+      "literatureUpdate": "Both the 2022 CDC guideline (implemented in CDC R4 v2022.1.0) and VA/DoD 2022 moved away from rigid MME ceilings, with VA/DoD Rec 5 additionally suggesting buprenorphine over full-agonist opioids for chronic pain.",
       "patientWitness": {
         "mmePerDay": 60.0,
         "flags": [
@@ -1805,12 +1860,12 @@ window.CLINLEAN_REPORT = {
           "quote": "We recommend against the initiation of opioid therapy for the management of chronic non-cancer pain"
         }
       ],
-      "resolution": "Surface authority-scoped provenance tags so clinicians distinguish VA/DoD buprenorphine-first guidance from CDC R4 MME thresholds.",
+      "resolution": "Surface authority-scoped provenance tags so clinicians distinguish VA/DoD buprenorphine-first guidance from CDC R4 stewardship workflows.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-27-CPIC-VS-FDA-ALLOPURINOL-HLA",
-      "title": "Cross-Authority Scanner: 14 CPIC Strong Hard Vetoes Missing from FDA Boxed Warnings / Sec 4 (e.g. Allopurinol HLA-B*58:01, Aminoglycosides MT-RNR1)",
+      "title": "Cross-Authority Label Placement: CPIC Strong PGx Vetoes in FDA Warnings (Sec 5) Rather Than Sec 4 / Boxed Warnings",
       "status": "provedInLean",
       "leanTheorem": "Audit.PgxWitnesses.witness_pgx_hlab5801_allopurinol",
       "severity": "critical",
@@ -1820,9 +1875,9 @@ window.CLINLEAN_REPORT = {
         "Clinical Pharmacology",
         "Genomics"
       ],
-      "summary": "Cross-corpus scanning of 2,232 FDA NDA+BLA+ANDA drugs against 933 Strong+Moderate CPIC rules (after synonym-matching malignant hyperthermia for RYR1/CACNA1S) found 14 verified CPIC Strong hard vetoes absent from FDA Boxed Warnings and Sec 4, including Allopurinol (NDA016084, HLA-B*58:01) and five aminoglycosides (MT-RNR1).",
-      "clinicalImpact": "HLA-B*58:01 carriers face fatal Stevens-Johnson syndrome and toxic epidermal necrolysis, and MT-RNR1 carriers face irreversible deafness after a single aminoglycoside dose, when FDA-only decision support is used without CPIC.",
-      "literatureUpdate": "CPIC and ACR (2020-2026) recommend HLA-B*58:01 screening before allopurinol in high-risk ancestries due to up to 25% SCAR mortality, yet the gene remains outside the FDA Boxed Warning and Section 4. Likewise, MT-RNR1 variants (m.1555A>G, m.1494C>T) cause irreversible aminoglycoside ototoxicity and remain absent from FDA Boxed Warnings, Section 4, and the FDA PGx Table.",
+      "summary": "Comparing CPIC Strong pharmacogenomic avoidance rules against OpenFDA Boxed Warnings and Section 4 Contraindications highlights drug-gene pairs (such as allopurinol HLA-B*58:01 and systemic aminoglycosides MT-RNR1) that appear in FDA Section 5 Warnings and the FDA Table of Pharmacogenetic Associations rather than Section 4 Contraindications.",
+      "clinicalImpact": "Automated CDS parsers that ingest only FDA Boxed Warnings and Section 4 Contraindications miss severe pharmacogenomic hazards such as HLA-B*58:01 SCAR or systemic aminoglycoside MT-RNR1 ototoxicity (CPIC notes topical aminoglycoside use is unlikely to cause hearing loss).",
+      "literatureUpdate": "Both allopurinol (HLA-B*58:01, FDA Section 5.1) and systemic aminoglycosides (MT-RNR1, FDA PGx Table and gentamicin/ARIKAYCE warnings) are recognized by FDA in Warnings/Precautions and the FDA PGx Table, but sit outside FDA Section 4 Contraindications and Boxed Warnings.",
       "patientWitness": {
         "flags": [
           "pgx_hla_b_58_01_positive"
@@ -1832,7 +1887,7 @@ window.CLINLEAN_REPORT = {
         "allopurinol"
       ],
       "firingRules": [],
-      "resolution": "Run CPIC PGx and FDA PGx Table in parallel alongside OpenFDA SPL planes at the prescribing gate.",
+      "resolution": "Ingest CPIC PGx, the FDA PGx Table, and FDA Section 5 Warnings alongside Section 4 Contraindications at the prescribing gate.",
       "epistemicBasis": "provedInLean"
     },
     {
@@ -1935,18 +1990,18 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-31-CLASS-CLARITHROMYCIN-RIVAROXABAN",
-      "title": "Class Expansion (F-XG-1): Clarithromycin Expands to Combined P-gp / Strong CYP3A4 Inhibitor on Rivaroxaban",
+      "title": "Class Expansion Demo (Note: Xarelto Label Exempts Clarithromycin Alone)",
       "status": "provedInLean",
       "leanTheorem": "Audit.ClassExpansionWitnesses.witness_f_xg_1_clarithromycin_rivaroxaban_class_mutex",
-      "severity": "major",
+      "severity": "warning",
       "kind": "drugMutexViolation",
       "subspecialties": [
         "Cardiology",
         "Infectious Disease",
         "Clinical Pharmacology"
       ],
-      "summary": "Clarithromycin expands to combined_pgp_strong_cyp3a4_inhibitor and triggers the Xarelto Sec 5.6 rivaroxaban mutex automatically.",
-      "clinicalImpact": "Prevents elevated rivaroxaban exposure and bleeding when automated systems fail to map clarithromycin to combined P-gp and strong CYP3A4 inhibition.",
+      "summary": "Demonstrates hierarchical drug-to-class expansion for combined P-gp and strong CYP3A4 inhibitors (such as ketoconazole or ritonavir) on rivaroxaban. Clinical note: the Xarelto label itself states that clarithromycin alone requires no precaution in normal renal function, illustrating why drug-specific exceptions must override broad class mutexes.",
+      "clinicalImpact": "Shows both the utility of class expansion for strong dual inhibitors (ketoconazole, ritonavir) and the risk of over-blocking if label-specific exemptions like clarithromycin are omitted.",
       "patientWitness": {
         "activeDrugs": [
           "rivaroxaban"
@@ -1956,7 +2011,7 @@ window.CLINLEAN_REPORT = {
         "clarithromycin"
       ],
       "firingRules": [],
-      "resolution": "Substitute azithromycin or non-CYP3A4 antibiotic when patients receive rivaroxaban.",
+      "resolution": "Enforce combined P-gp/strong CYP3A4 inhibitor locks for ketoconazole and ritonavir while encoding the Xarelto label's drug-specific clarithromycin exception.",
       "epistemicBasis": "provedInLean"
     },
     {
@@ -2032,7 +2087,7 @@ window.CLINLEAN_REPORT = {
         "Endocrinology",
         "Primary Care"
       ],
-      "summary": "TOB26-BUP-SZ hard veto written on class bupropion automatically blocks proposing naltrexone_bupropion in a patient with seizure disorder via class_hard_veto_blocks_member.",
+      "summary": "The VA/DoD Tobacco 2026 seizure contraindication on bupropion automatically blocks proposing combination naltrexone/bupropion in a patient with a seizure disorder via deterministic drug-to-class expansion.",
       "clinicalImpact": "Ensures class-level seizure contraindications protect patients receiving multi-ingredient products in automated CDS workflows.",
       "patientWitness": {
         "flags": [
@@ -2058,7 +2113,7 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-35-PER-DRUG-SIMVASTATIN-20MG",
-      "title": "Per-Drug Dosing (F-XG-8 / F-INT-2): Independent Simvastatin 20 mg/day Cap with Amiodarone",
+      "title": "Per-Drug Dose Cap: Simvastatin 20 mg/day Ceiling with Concurrent Amiodarone",
       "status": "provedInLean",
       "leanTheorem": "Audit.ClassExpansionWitnesses.witness_f_xg_8_per_drug_simvastatin_20mg_cap",
       "severity": "major",
@@ -2067,7 +2122,7 @@ window.CLINLEAN_REPORT = {
         "Cardiology",
         "Clinical Pharmacology"
       ],
-      "summary": "PatientState.drugDoses tracks simvastatin (40 mg/day) and amiodarone (200 mg/day) independently, blocking 40 mg/day, permitting 20 mg/day, and deferring when simvastatin dose is unknown.",
+      "summary": "Per-drug daily dose tracking separates simvastatin (40 mg/day) from concurrent amiodarone (200 mg/day), blocking 40 mg/day, permitting 20 mg/day, and deferring when the simvastatin dose is missing.",
       "clinicalImpact": "Prevents statin-induced rhabdomyolysis from exceeding the Pacerone Sec 7 20 mg/day simvastatin ceiling.",
       "patientWitness": {
         "activeDrugs": [
@@ -2082,12 +2137,12 @@ window.CLINLEAN_REPORT = {
         "simvastatin"
       ],
       "firingRules": [],
-      "resolution": "Use per-drug dose predicates (Pred.drugDoseCmp) for drug-specific ceiling interactions.",
+      "resolution": "Track daily doses per individual drug so drug-specific interaction ceilings do not collide with concurrent medication doses.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-36-CONST-TRUE-UNCONDITIONAL",
-      "title": "Kernel Schema Fix (F-INT-1): Pred.constTrue Removes Dummy Numeric Fields on Unconditional Vetoes",
+      "title": "Unconditional Regulatory Contraindication: Always-Active Safety Block Without Dummy Labs",
       "status": "provedInLean",
       "leanTheorem": "Audit.ClassExpansionWitnesses.witness_f_int_1_constTrue_unconditional_veto",
       "severity": "warning",
@@ -2095,19 +2150,19 @@ window.CLINLEAN_REPORT = {
       "subspecialties": [
         "Clinical Pharmacology"
       ],
-      "summary": "Pred.constTrue evaluates to Tri.t unconditionally with zero missing-evidence keys across Lean, SMT-LIB2, Python, and JavaScript.",
-      "clinicalImpact": "Eliminates dummy age or lab predicates on unconditional regulatory bans.",
+      "summary": "Unconditional regulatory bans evaluate as active for every patient without requiring placeholder age or laboratory fields, producing zero false missing-data deferrals.",
+      "clinicalImpact": "Prevents automated decision support from silently skipping unconditional product bans when unrelated chart labs are absent.",
       "patientWitness": null,
       "proposedPlan": [
         "banned_agent"
       ],
       "firingRules": [],
-      "resolution": "Use Pred.constTrue for unconditional product withdrawals and absolute bans.",
+      "resolution": "Encode unconditional product withdrawals and absolute bans as always-active rules.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-37-XML-SEC7-LITHOBID-NSAID",
-      "title": "Wave 3 Direct XML Sec 7 (Resolving F-CORPUS-1): Lithobid XML Captures Ibuprofen NSAID Interaction",
+      "title": "DailyMed XML Section 7 Recovery: Lithobid Label Captures Ibuprofen NSAID Interaction",
       "status": "provedInLean",
       "leanTheorem": "Audit.Wave3Witnesses.witness_dailymed_xml_sec7_lithobid_ibuprofen_nsaid",
       "severity": "major",
@@ -2117,7 +2172,7 @@ window.CLINLEAN_REPORT = {
         "Rheumatology",
         "Clinical Pharmacology"
       ],
-      "summary": "Direct XML Section 7 parsing across all 34 SHA-locked RLD SPL XMLs restores Lithobid drug interactions dropped from JSON summaries and fires on ibuprofen via class expansion to nsaid.",
+      "summary": "Direct XML Section 7 parsing across all 34 SHA-locked RLD SPL XMLs restores Lithobid drug interactions dropped from JSON summaries and fires on ibuprofen via NSAID class expansion.",
       "clinicalImpact": "Prevents silent missed lithium-NSAID nephrotoxicity alerts caused by non-standard SPL LOINC sections.",
       "patientWitness": {
         "activeDrugs": [
@@ -2133,7 +2188,7 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-38-OPENFDA-W3-ATOMOXETINE-MAOI",
-      "title": "Wave 3 OpenFDA Sec 7 Hard Mutex: Atomoxetine + Phenelzine (MAOI) Blocked Over 7,257 Rules",
+      "title": "OpenFDA Section 7 Hard Exclusion: Atomoxetine + Phenelzine (MAOI)",
       "status": "provedInLean",
       "leanTheorem": "Audit.Wave3Witnesses.witness_openfda_wave3_atomoxetine_phenelzine_maoi_mutex",
       "severity": "major",
@@ -2142,8 +2197,8 @@ window.CLINLEAN_REPORT = {
         "Psychiatry",
         "Clinical Pharmacology"
       ],
-      "summary": "Wave 3 OpenFDA Section 7 extracted 119 hard DDI mutexes; phenelzine expands to maoi and formally blocks atomoxetine (rCert = false) over all 7,257 Wave 3 rules.",
-      "clinicalImpact": "Prevents hypertensive crisis and serotonin reactions in automated prescribing pipelines by expanding phenelzine to class maoi.",
+      "summary": "OpenFDA Section 7 extracted 119 hard drug-interaction exclusions; phenelzine expands to the MAOI class and blocks concurrent atomoxetine across the full Wave 3 rule bundle.",
+      "clinicalImpact": "Prevents hypertensive crisis and serotonin reactions in automated prescribing pipelines by expanding phenelzine to the MAOI class.",
       "patientWitness": {
         "activeDrugs": [
           "phenelzine"
@@ -2153,12 +2208,12 @@ window.CLINLEAN_REPORT = {
         "atomoxetine"
       ],
       "firingRules": [],
-      "resolution": "Enforce Wave 3 OpenFDA Section 7 hard DDI mutexes with class expansion.",
+      "resolution": "Enforce OpenFDA Section 7 hard drug-interaction exclusions with class expansion.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-39-OPENFDA-SEC5-NEPHROTOX-K3",
-      "title": "Wave 3 OpenFDA Sec 5 Warnings: K3 Deferral Across 3,802 Organ-Toxicity Rules (1,474 Drugs)",
+      "title": "OpenFDA Section 5 Warnings: K3 Deferral Across 3,802 Organ-Toxicity Rules (1,474 Drugs)",
       "status": "provedInLean",
       "leanTheorem": "Audit.Wave3Witnesses.witness_openfda_sec5_nephrotoxicity_warning_k3",
       "severity": "major",
@@ -2168,7 +2223,7 @@ window.CLINLEAN_REPORT = {
         "Nephrology",
         "Clinical Pharmacology"
       ],
-      "summary": "OpenFDA Section 5 Warnings rule for sacubitril/valsartan (NDA207620) activates on confirmed nephrotoxicity and defers cleanly under K3 when status is unknown.",
+      "summary": "OpenFDA Section 5 Warnings rule for sacubitril/valsartan (NDA207620) activates on confirmed nephrotoxicity and defers under three-valued logic when organ status is unrecorded.",
       "clinicalImpact": "Prevents silent omission of Section 5 organ-toxicity warnings across 1,474 NDA, BLA, and ANDA drugs.",
       "patientWitness": null,
       "proposedPlan": [
@@ -2180,7 +2235,7 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-40-CMS-WAVE3-LCD-L40189",
-      "title": "Wave 3 CMS Medicare Final LCDs: K3 Coverage Verification Across 3,028 LCDs and Articles",
+      "title": "CMS Medicare Final LCDs: K3 Coverage Documentation Check Across 3,028 LCDs and Articles",
       "status": "provedInLean",
       "leanTheorem": "Audit.Wave3Witnesses.witness_cms_wave3_medicare_lcd_l40189",
       "severity": "major",
@@ -2189,8 +2244,8 @@ window.CLINLEAN_REPORT = {
         "Health Policy",
         "Primary Care"
       ],
-      "summary": "Medicare Final LCD L40189 fires active when coverage criteria are met and defers under K3 when documentation criteria are unknown.",
-      "clinicalImpact": "Enables deterministic pre-claim verification across 930 Medicare Final LCDs and 2,098 Coverage Articles.",
+      "summary": "Medicare Final LCD L40189 permits coverage when documented criteria are met and defers under three-valued logic when required documentation status is unknown.",
+      "clinicalImpact": "Enables deterministic pre-claim coverage checks across 930 Medicare Final LCDs and 2,098 Coverage Articles.",
       "patientWitness": null,
       "proposedPlan": [
         "cms_lcd_l40189"
@@ -2201,7 +2256,7 @@ window.CLINLEAN_REPORT = {
     },
     {
       "id": "FAULT-41-SCHEMA-ELIQUIS-QUANT-SCR",
-      "title": "Quantitative Schema Closure (F-ATA-8): Eliquis 2-of-3 Dose Reduction with Typed SCr >= 1.5 mg/dL",
+      "title": "Eliquis 2-of-3 Dose Reduction Gate with Typed Serum Creatinine >= 1.5 mg/dL",
       "status": "provedInLean",
       "leanTheorem": "Audit.SchemaDimensionsWitnesses.witness_f_ata_8_eliquis_quantitative_scr",
       "severity": "major",
@@ -2211,7 +2266,7 @@ window.CLINLEAN_REPORT = {
         "Nephrology",
         "Hematology"
       ],
-      "summary": "Adding typed scrMgDl (mg/dL) allows exact evaluation of Eliquis 2-of-3 dosing (age >= 80, weight <= 60 kg, SCr >= 1.5 mg/dL within 90 days) and defers cleanly when SCr is missing.",
+      "summary": "Quantitative serum creatinine tracking evaluates Eliquis 2-of-3 dose reduction criteria (age >= 80, weight <= 60 kg, serum creatinine >= 1.5 mg/dL within 90 days) and defers when serum creatinine is missing.",
       "clinicalImpact": "Prevents apixaban overdosing and bleeding in elderly patients with elevated serum creatinine.",
       "patientWitness": {
         "age": 82.0,
@@ -2235,12 +2290,12 @@ window.CLINLEAN_REPORT = {
           "quote": "The recommended dose of ELIQUIS is 2.5 mg twice daily in patients with at least two of the following characteristics: age greater than or equal to 80 years body weight less than or equal to 60 kg serum creatinine greater than or equal to 1.5 mg/dL"
         }
       ],
-      "resolution": "Use typed NumField .scrMgDl with 90-day lab freshness gating.",
+      "resolution": "Enforce quantitative serum creatinine checks with 90-day freshness gating for apixaban dosing.",
       "epistemicBasis": "provedInLean"
     },
     {
       "id": "FAULT-42-SCHEMA-FIVE-NEW-DIMS",
-      "title": "Quantitative Schema Closure (F-LOT-3 / F-PS-5 / F-MOW-9 / F-RIBD-6): LDL, Eosinophils, Gestational Age, Calcium",
+      "title": "Multi-Specialty Quantitative Thresholds: LDL-C, Eosinophils, Gestational Age, and Serum Calcium",
       "status": "provedInLean",
       "leanTheorem": "Audit.SchemaDimensionsWitnesses.witness_wave1_five_new_clinical_dimensions",
       "severity": "major",
@@ -2251,8 +2306,8 @@ window.CLINLEAN_REPORT = {
         "Obstetrics & Gynecology",
         "Endocrinology"
       ],
-      "summary": "Proves typed evaluation of LDL-C >= 190 mg/dL (Lipids Rec 7), blood eosinophils < 300 cells/uL (COPD Rec 11), gestational age <= 16 weeks (Pregnancy Rec 14), and Prolia hypocalcemia veto Ca < 8.5 mg/dL.",
-      "clinicalImpact": "Closes quantitative schema gaps across four specialties while preserving compile-time dimensional safety.",
+      "summary": "Evaluates LDL-C >= 190 mg/dL (Lipids Rec 7), blood eosinophils < 300 cells/uL (COPD Rec 11), gestational age <= 16 weeks (Pregnancy Rec 14), and Prolia hypocalcemia veto (serum calcium < 8.5 mg/dL) with compile-time unit checks.",
+      "clinicalImpact": "Prevents unit-mismatch bugs across cardiology, pulmonology, obstetrics, and endocrinology safety gates.",
       "patientWitness": {
         "ldlMgDl": 195.0,
         "eosinophilsCellsUl": 250.0,
@@ -2291,7 +2346,7 @@ window.CLINLEAN_REPORT = {
           "quote": "We recommend initiating aspirin therapy at or before 16 weeks’ gestation in patients at risk of developing preeclampsia."
         }
       ],
-      "resolution": "Adopt typed numeric fields in Units.lean for quantitative clinical cutoffs.",
+      "resolution": "Keep unit-indexed numeric dimensions enforced at compile time for quantitative clinical cutoffs.",
       "epistemicBasis": "provedInLean"
     }
   ],
@@ -10112,11 +10167,11 @@ window.CLINLEAN_REPORT = {
       "division": "Internal Medicine",
       "specialties": 10,
       "subspecialties": 32,
-      "ruleMin": 227000,
-      "ruleMax": 416000,
-      "openPct": 25,
-      "estimatedAtomicRules": "227,000–416,000",
-      "openTierSharePct": 25,
+      "ruleMin": 508000,
+      "ruleMax": 959000,
+      "openPct": 77,
+      "estimatedAtomicRules": "508,000–959,000",
+      "openTierSharePct": 77,
       "wave": "Wave 0–2 (Cardiorenal, Pulm, Lipids, DHHS HIV, VA/DoD Deep Prose Live)",
       "highlights": [
         "Cardiology & Vascular (6)",
@@ -10135,11 +10190,11 @@ window.CLINLEAN_REPORT = {
       "division": "Neurosciences & Behavioral Health",
       "specialties": 4,
       "subspecialties": 14,
-      "ruleMin": 39000,
-      "ruleMax": 65000,
-      "openPct": 40,
-      "estimatedAtomicRules": "39,000–65,000",
-      "openTierSharePct": 40,
+      "ruleMin": 126000,
+      "ruleMax": 239000,
+      "openPct": 82,
+      "estimatedAtomicRules": "126,000–239,000",
+      "openTierSharePct": 82,
       "wave": "Wave 1–2 (VA/DoD MDD, Bipolar, SUD, PTSD, Opioid, Headache + Deep Prose Live)",
       "highlights": [
         "Neurology & Stroke (5)",
@@ -10152,11 +10207,11 @@ window.CLINLEAN_REPORT = {
       "division": "Women's Health & Pediatrics",
       "specialties": 4,
       "subspecialties": 12,
-      "ruleMin": 43000,
-      "ruleMax": 75000,
-      "openPct": 35,
-      "estimatedAtomicRules": "43,000–75,000",
-      "openTierSharePct": 35,
+      "ruleMin": 136000,
+      "ruleMax": 258000,
+      "openPct": 74,
+      "estimatedAtomicRules": "136,000–258,000",
+      "openTierSharePct": 74,
       "wave": "Wave 1–2 (Menopause 2026 + FDA Sec 8 Pregnancy & Pediatric Planes Live)",
       "highlights": [
         "Obstetrics & MFM (3)",
@@ -10169,11 +10224,11 @@ window.CLINLEAN_REPORT = {
       "division": "Surgery & Anesthesiology",
       "specialties": 7,
       "subspecialties": 18,
-      "ruleMin": 73000,
-      "ruleMax": 126500,
-      "openPct": 18,
-      "estimatedAtomicRules": "73,000–126,500",
-      "openTierSharePct": 18,
+      "ruleMin": 165000,
+      "ruleMax": 312000,
+      "openPct": 67,
+      "estimatedAtomicRules": "165,000–312,000",
+      "openTierSharePct": 67,
       "wave": "Wave 1–2 (CPIC RYR1/MH + ASRA Neuraxial + OpenFDA Deep Safety Live)",
       "highlights": [
         "General & Vascular Surgery (4)",
@@ -10182,40 +10237,40 @@ window.CLINLEAN_REPORT = {
         "Urology (2)",
         "ENT (2)",
         "Ophthalmology (2)",
-        "Surgical Subspecialties (2)"
+        "Dermatology (2)"
       ]
     },
     {
-      "division": "Acute, Derm & Public Health",
+      "division": "Acute, Family & Public Health",
       "specialties": 4,
       "subspecialties": 12,
-      "ruleMin": 24000,
-      "ruleMax": 42000,
-      "openPct": 30,
-      "estimatedAtomicRules": "24,000–42,000",
-      "openTierSharePct": 30,
+      "ruleMin": 126000,
+      "ruleMax": 240000,
+      "openPct": 85,
+      "estimatedAtomicRules": "126,000–240,000",
+      "openTierSharePct": 85,
       "wave": "Wave 1–2 (USPSTF A/B + WHO SMART + CDC Opioid R4 + CQF HIV/LCS Live)",
       "highlights": [
         "Emergency Medicine (3)",
-        "Family Medicine & Derm (3)",
+        "Family Medicine (3)",
         "Preventive & Vaccines (3)",
-        "Toxicology & Public Health (3)"
+        "Toxicology & Occupational (3)"
       ]
     },
     {
-      "division": "Diagnostics, Lab, Genomics & FDA SPLs (+ CMS)",
+      "division": "Diagnostics, Lab, Genomics & Pharmacology",
       "specialties": 3,
       "subspecialties": 10,
-      "ruleMin": 705000,
-      "ruleMax": 1305000,
-      "openPct": 65,
-      "estimatedAtomicRules": "705,000–1,305,000",
-      "openTierSharePct": 65,
+      "ruleMin": 96000,
+      "ruleMax": 187000,
+      "openPct": 86,
+      "estimatedAtomicRules": "96,000–187,000",
+      "openTierSharePct": 86,
       "wave": "Wave 0–3 (CPIC 1,893 + FDA PGx 147 + EUCAST 2,595 + OpenFDA 15,363 + CMS/CQF 3,873 Live)",
       "highlights": [
         "Radiology & CMS NCD/eCQM/QPP (3)",
         "Pathology & EUCAST Microbiology (3)",
-        "Clinical Pharmacology, OpenFDA NDA/BLA/ANDA & Genomics (4)"
+        "Clinical Pharmacology, OpenFDA & Genomics (4)"
       ]
     }
   ]
