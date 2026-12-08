@@ -135,6 +135,12 @@
     gap: 10px;
     flex-shrink: 0;
   }
+  .brand-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
   .brand-mark {
     width: 26px;
     height: 28px;
@@ -152,7 +158,10 @@
     color: var(--muted);
     padding-left: 10px;
     border-left: 1px solid var(--line);
+    text-decoration: none;
+    transition: color 140ms ease;
   }
+  .brand-sub:hover { color: var(--ink); }
 
   .topbar-right {
     display: flex;
@@ -792,22 +801,24 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 100 104" aria-hidden="true">
-        <polygon points="40,18.5 2,7.5 2,29.5" fill="#7BC9D6"/>
-        <polygon points="60,18.5 98,7.5 98,29.5" fill="#7BC9D6"/>
-        <polygon points="50,6 41,15 59,15" fill="#3F518F"/>
-        <rect x="43" y="15" width="14" height="7" fill="#3F518F"/>
-        <circle cx="50" cy="18.5" r="2.5" fill="#FFFFFF"/>
-        <rect x="39" y="22" width="22" height="3.5" rx="1.7" fill="#3F518F"/>
-        <polygon points="44,25.5 56,25.5 60,62 40,62" fill="#3F518F"/>
-        <rect x="35" y="62" width="30" height="4" rx="2" fill="#3F518F"/>
-        <ellipse cx="46" cy="71" rx="4" ry="2" fill="#8CCFDB"/>
-        <ellipse cx="55" cy="80" rx="5.5" ry="2.7" fill="#0F9BA8"/>
-        <ellipse cx="45" cy="89" rx="7" ry="3.4" fill="#0F9BA8"/>
-        <ellipse cx="54" cy="99" rx="8.5" ry="4.2" fill="#3F518F"/>
-      </svg>
-      <span class="brand-name">Pereste</span>
-      <span class="brand-sub">Lighthouse</span>
+      <a class="brand-home" href="https://pereste.com/" target="_top" aria-label="Pereste Health home">
+        <svg class="brand-mark" viewBox="0 0 100 104" aria-hidden="true">
+          <polygon points="40,18.5 2,7.5 2,29.5" fill="#7BC9D6"/>
+          <polygon points="60,18.5 98,7.5 98,29.5" fill="#7BC9D6"/>
+          <polygon points="50,6 41,15 59,15" fill="#3F518F"/>
+          <rect x="43" y="15" width="14" height="7" fill="#3F518F"/>
+          <circle cx="50" cy="18.5" r="2.5" fill="#FFFFFF"/>
+          <rect x="39" y="22" width="22" height="3.5" rx="1.7" fill="#3F518F"/>
+          <polygon points="44,25.5 56,25.5 60,62 40,62" fill="#3F518F"/>
+          <rect x="35" y="62" width="30" height="4" rx="2" fill="#3F518F"/>
+          <ellipse cx="46" cy="71" rx="4" ry="2" fill="#8CCFDB"/>
+          <ellipse cx="55" cy="80" rx="5.5" ry="2.7" fill="#0F9BA8"/>
+          <ellipse cx="45" cy="89" rx="7" ry="3.4" fill="#0F9BA8"/>
+          <ellipse cx="54" cy="99" rx="8.5" ry="4.2" fill="#3F518F"/>
+        </svg>
+        <span class="brand-name">Pereste</span>
+      </a>
+      <a class="brand-sub" href="https://pereste.com/research/lighthouse/" target="_top">Lighthouse</a>
     </div>
 
     <div class="topbar-right">
@@ -816,6 +827,7 @@
         <button class="tab-btn" id="diff-toggle" type="button" style="display:none;">Compare both</button>
       </div>
       <div class="utility-links">
+        <a class="util-link" href="https://github.com/Pereste-Health/lighthouse" target="_blank" rel="noopener noreferrer">GitHub</a>
         <label class="util-link" style="cursor:pointer;">
           Load JSON
           <input id="file-loader" type="file" accept=".json" multiple style="display:none;">
