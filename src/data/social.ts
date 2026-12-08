@@ -17,8 +17,19 @@ const atlas = {
   alt: "A pastel painting of a white lighthouse above a dark-blue harbour town, a band of teal sea and a large sky with a sunlit cloud. Some of the town's windows glow in five colours.",
 };
 
+const lighthouse = {
+  image: "/social/lighthouse.jpg",
+  alt: "A night painting of a coastal lighthouse casting twin beams across a starry sky and a trail of stepping stones into a dark teal sea.",
+};
+
 // Pages with their own, shorter card text.
 const cards: Record<string, SocialCard> = {
+  "/research/lighthouse/": {
+    ...lighthouse,
+    title: "Pereste Lighthouse",
+    description:
+      "Open-source clinical safety and mechanistic auditing harness for open-weight medical language models: 10 clinical tests, safe-patient controls, and layer patching.",
+  },
   "/research/medication-neuron-atlas/browse/": {
     ...atlas,
     title: "Medication neuron atlas",
