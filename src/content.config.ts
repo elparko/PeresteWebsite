@@ -20,14 +20,15 @@ const research = defineCollection({
   }),
 });
 
-const philosophy = defineCollection({
-  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/philosophy" }),
+const thinking = defineCollection({
+  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/thinking" }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),
     author: z.string().default("Parker Smith"),
+    kind: z.string().optional(),
     draft: z.boolean().default(false),
     toc: z.boolean().default(false),
     hero: z.boolean().default(false),
@@ -38,4 +39,4 @@ const philosophy = defineCollection({
   }),
 });
 
-export const collections = { research, philosophy };
+export const collections = { research, thinking };

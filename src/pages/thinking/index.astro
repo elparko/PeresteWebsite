@@ -1,29 +1,29 @@
 ---
 import Base from "../../layouts/Base.astro";
 import PageOpening from "../../components/PageOpening.astro";
-import { getPublishedPhilosophyPosts, formatDate } from "../../data/posts";
+import { getPublishedThinkingPosts, formatDate } from "../../data/posts";
 
-const posts = await getPublishedPhilosophyPosts();
+const posts = await getPublishedThinkingPosts();
 ---
 
 <Base
-  title="Philosophy · Pereste Health"
-  description="Essays from Pereste Health on clinical AI boundaries, regulation, and where software should stop."
+  title="Thinking · Pereste Health"
+  description="Principles and essays from Pereste Health on clinical AI boundaries, regulation, and rural chronic care."
 >
   <PageOpening title="Where software stops and clinical care begins.">
     <p>
-      Essays and notes on how we think about clinical AI, safety boundaries, regulation, and building tools
+      Principles and essays on how we think about clinical AI, safety boundaries, regulation, and building tools
       clinicians and patients can rely on between visits.
     </p>
   </PageOpening>
 
   <section class="essays" aria-labelledby="essays-heading">
     <div class="container-page">
-      <h2 id="essays-heading">Essays</h2>
+      <h2 id="essays-heading">Principles and essays</h2>
       <ul class="essay-list">
         {posts.map((post) => (
           <li>
-            <a href={`/philosophy/${post.id}/`} class:list={["essay-card", post.data.figure && "has-figure"]}>
+            <a href={`/thinking/${post.id}/`} class:list={["essay-card", post.data.figure && "has-figure"]}>
               {post.data.figure && (
                 <div class="essay-figure">
                   <img src={post.data.figure.src} alt={post.data.figure.alt} loading="lazy" decoding="async" />
@@ -32,6 +32,7 @@ const posts = await getPublishedPhilosophyPosts();
               <div class="essay-body">
                 <h3>{post.data.title}</h3>
                 <p class="essay-meta">
+                  {post.data.kind && <>{post.data.kind} · </>}
                   {post.data.author} · <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
                   {post.data.draft && " · Draft"}
                 </p>

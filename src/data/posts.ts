@@ -5,8 +5,8 @@ export async function getPublishedPosts() {
   return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
-export async function getPublishedPhilosophyPosts() {
-  const posts = await getCollection("philosophy", (post) => import.meta.env.DEV || !post.data.draft);
+export async function getPublishedThinkingPosts() {
+  const posts = await getCollection("thinking", (post) => import.meta.env.DEV || !post.data.draft);
   return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 

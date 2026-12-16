@@ -49,12 +49,12 @@ for (const source of researchFiles) {
   }
 }
 
-// Philosophy essays are dated by their source; the index by its newest entry.
-const philosophyDir = fileURLToPath(new URL("./src/content/philosophy", import.meta.url));
-const philosophyFiles = (existsSync(philosophyDir) ? readdirSync(philosophyDir) : []).map(
-  (f) => `src/content/philosophy/${f}`,
+// Thinking essays are dated by their source; the index by its newest entry.
+const thinkingDir = fileURLToPath(new URL("./src/content/thinking", import.meta.url));
+const thinkingFiles = (existsSync(thinkingDir) ? readdirSync(thinkingDir) : []).map(
+  (f) => `src/content/thinking/${f}`,
 );
-for (const source of philosophyFiles) {
+for (const source of thinkingFiles) {
   const file = source.split("/").pop();
   if (!/\.(mdx?|astro)$/.test(file)) continue;
   try {
@@ -62,8 +62,8 @@ for (const source of philosophyFiles) {
       encoding: "utf8",
     }).trim();
     if (!iso) continue;
-    lastmodByPath[`/philosophy/${file.replace(/\.(mdx?|astro)$/, "")}`] = iso;
-    if (!lastmodByPath["/philosophy"] || iso > lastmodByPath["/philosophy"]) lastmodByPath["/philosophy"] = iso;
+    lastmodByPath[`/thinking/${file.replace(/\.(mdx?|astro)$/, "")}`] = iso;
+    if (!lastmodByPath["/thinking"] || iso > lastmodByPath["/thinking"]) lastmodByPath["/thinking"] = iso;
   } catch {
     // same fallback as above
   }
@@ -88,6 +88,7 @@ export default defineConfig({
     "/hearthai": "/guide",
     "/blog": "/research",
     "/blog/advice-vs-education": "/research/advice-vs-education",
+    "/philosophy": "/thinking",
   },
   build: {
     format: "directory",
