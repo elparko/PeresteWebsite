@@ -219,17 +219,17 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     stroke-width: 1;
   }
   .ste-tick {
-    font-size: 10.5px;
+    font-size: 12px;
     fill: #5a6472;
     font-variant-numeric: tabular-nums;
   }
   .ste-atitle {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     fill: #232c54;
   }
   .ste-better {
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 600;
     fill: #0a6f79;
     letter-spacing: 0.04em;
@@ -308,12 +308,12 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
   }
   .ste-lhead {
     padding: 0 0.5rem 0.3rem;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #5a6472;
-    line-height: 1.2;
+    line-height: 1.3;
   }
   .ste-lhead span:nth-child(n + 3) {
     text-align: right;
@@ -371,10 +371,10 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     min-width: 0;
     font-size: 0.8rem;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.35;
   }
   .ste-name small {
-    font-size: 0.66rem;
+    font-size: 0.72rem;
     font-weight: 500;
     color: #5a6472;
   }
@@ -438,7 +438,8 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     border-radius: 0.8rem;
     background: #f7f9fb;
     color: #232c54;
-    font-size: 0.8rem;
+    font-size: 0.82rem;
+    max-width: 60ch;
   }
   .ste-focus b {
     font-weight: 600;
@@ -458,9 +459,9 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
   }
   .ste-mhead {
     padding-bottom: 0.4rem;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #5a6472;
     border-bottom: 1px solid #e3e8ef;
@@ -484,11 +485,11 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     font-size: 0.78rem;
     font-weight: 600;
     color: #232c54;
-    line-height: 1.25;
+    line-height: 1.35;
     padding-left: 0.35rem;
   }
   .ste-mlab small {
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 400;
     color: #5a6472;
   }
@@ -601,19 +602,20 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     display: flex;
     flex-direction: column;
     min-width: 0;
-    border: 1px solid #e3e8ef;
-    border-radius: 1rem;
+    border: 0;
+    border-top: 2px solid #e3e8ef;
+    border-radius: 0;
     background: #ffffff;
     overflow: hidden;
   }
   .ste-card.is-sel {
-    border-color: #232c54;
+    border-top-color: #232c54;
   }
   .ste-chead {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.7rem 0.85rem 0.55rem;
+    padding: 0.7rem 0.25rem 0.55rem;
   }
   .ste-chead .ste-name {
     font-size: 0.78rem;
@@ -622,15 +624,15 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
-    padding: 0 0.85rem 0.6rem;
+    padding: 0 0.25rem 0.6rem;
   }
   .ste-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    padding: 0.18rem 0.5rem;
+    padding: 0.2rem 0.55rem;
     border-radius: 9999px;
-    font-size: 0.66rem;
+    font-size: 0.7rem;
     font-weight: 600;
     line-height: 1.3;
     border: 1px solid transparent;
@@ -682,7 +684,7 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     margin-top: 0.7rem;
     padding-top: 0.5rem;
     border-top: 1px dashed #dfe5ec;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: #5a6472;
   }
   .ste-cbody .rview-li {
@@ -695,7 +697,7 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     align-items: center;
     gap: 0.4rem;
     margin-top: 1rem;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     color: #5a6472;
   }
   .ste-all > span:first-child {
@@ -832,7 +834,7 @@ const caption = `Each reply was graded blind by two readers, Claude Opus 5.5 and
     side: SideKey;
   }
 
-  const COLOR: Record<string, string> = { local: "#8a94a6", guard: "#5a6472", hybrid: "#0f9ba8", frontier: "#3f518f" };
+  const COLOR: Record<string, string> = { local: "#5e6878", guard: "#485260", hybrid: "#0a6f79", frontier: "#3f518f" };
   const GROUP: Record<string, string> = {
     local: "4B model alone",
     guard: "Rules only, no model",

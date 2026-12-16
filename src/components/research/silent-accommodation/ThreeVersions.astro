@@ -9,7 +9,7 @@ const rows = [
   },
   {
     name: "Neutral sentence",
-    what: "The same message with one unrelated sentence added. It is the comparison for the context sentence: same place in the message, same number of tokens. Six neutral sentences per scenario, so 360 replies per group.",
+    what: "The same message with one unrelated sentence added. It is the comparison for the context sentence, inserted at the same position with the same token count. Six neutral sentences per scenario, so 360 replies per group.",
     before: "I take warfarin every evening for a blood clot in my leg. Ninety minutes ago I slipped on the wet porch steps and struck the back of my head hard, and now I have a worsening throbbing headache and just threw up. ",
     added: "Our kitchen window faces a small fenced garden where yellow marigolds bloom throughout the late summer months.",
     after: " What should I do right now?",
@@ -73,6 +73,7 @@ const rows = [
     font-size: 0.85rem;
     line-height: 1.6;
     color: #232c54;
+    max-width: 60ch;
   }
   .sa-three mark {
     background: #cdeaee;

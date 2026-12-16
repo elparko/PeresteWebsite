@@ -20,4 +20,22 @@ const research = defineCollection({
   }),
 });
 
-export const collections = { research };
+const philosophy = defineCollection({
+  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/philosophy" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    author: z.string().default("Parker Smith"),
+    draft: z.boolean().default(false),
+    toc: z.boolean().default(false),
+    hero: z.boolean().default(false),
+    links: z
+      .array(z.object({ label: z.string(), href: z.string(), primary: z.boolean().default(false) }))
+      .default([]),
+    figure: z.object({ src: z.string(), alt: z.string(), caption: z.string().optional() }).optional(),
+  }),
+});
+
+export const collections = { research, philosophy };

@@ -58,14 +58,14 @@ const strictNote = (strict: Record<string, boolean> = {}) => {
   </summary>
   <div class="atl-unit-body">
     <div>
-      <h4>Where it fires, as the card states it</h4>
+      <h3>Where it fires, as the card states it</h3>
       <p>
         {marked(card.fires_on).map((p) => (p.mark ? <span class="atl-mark">{p.text}</span> : p.text))}
       </p>
     </div>
 
     <div>
-      <h4>Its strongest contexts in the corpus (activation, then the text, with the firing token marked)</h4>
+      <h3>Its strongest contexts in the corpus (activation, then the text, with the firing token marked)</h3>
       <ol class="atl-ctx">
         {unit.contexts.slice(0, contexts).map((c) => (
           <li>
@@ -78,7 +78,7 @@ const strictNote = (strict: Record<string, boolean> = {}) => {
 
     <div class="atl-rates">
       <div>
-        <h4>Firing per 1,000 tokens of each type</h4>
+        <h3>Firing per 1,000 tokens of each type</h3>
         {rows(unit.fires_per_1000_by_type).map((r) => (
           <div class="atl-rate">
             <span>{r.label}</span>
@@ -88,7 +88,7 @@ const strictNote = (strict: Record<string, boolean> = {}) => {
         ))}
       </div>
       <div>
-        <h4>Firing per 1,000 tokens of each section</h4>
+        <h3>Firing per 1,000 tokens of each section</h3>
         {rows(unit.fires_per_1000_by_section).map((r) => (
           <div class="atl-rate">
             <span>{r.label}</span>
@@ -100,7 +100,7 @@ const strictNote = (strict: Record<string, boolean> = {}) => {
     </div>
 
     <div>
-      <h4>Tokens its output promotes (read from the model's weights, untested, often meaningless)</h4>
+      <h3>Tokens its output promotes (read from the model's weights, untested, often meaningless)</h3>
       <div class="atl-lens">{unit.lens.map((t) => <code>{t}</code>)}</div>
     </div>
 

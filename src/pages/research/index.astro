@@ -38,16 +38,20 @@ const allItems = [
 
 const studies = [
   {
-    label: "Representation",
-    line: "The medication neuron atlas maps where the units of Qwen3-8B respond to drug names, doses, routes and frequencies in FDA drug labels.",
+    label: "Mechanistic auditing",
+    line: "Pereste Lighthouse and the medication neuron atlas map where open-weight models store drug names, doses, routes, and safety boundaries, and test which layers drive clinical failures.",
   },
   {
-    label: "Advice or education",
-    line: "The advice versus education study tests whether the internal state of Qwen3.5-4B separates a request for medical advice from a request for medical education.",
+    label: "Formal verification",
+    line: "ClinLean compiles federal clinical practice guidelines and FDA drug labels into Lean 4 and Z3 to find contradictions and enforce three-valued safety checks when patient data is missing.",
+  },
+  {
+    label: "Triage and voice safety",
+    line: "We test whether models stay firm on 911 escalation under rural barrier pushback, catch misheard sound-alike drug names from speech transcripts, and separate medical advice from education.",
   },
   {
     label: "Faithful output",
-    line: "DoseGate fills every medication reference in a model's output from the patient's medication orders, or it blocks the output.",
+    line: "DoseGate pairs a formally verified Lean 4 core with a deterministic chart reader that fills every dose, route, and frequency from the patient's medication orders, or blocks the output.",
   },
 ];
 ---
@@ -56,13 +60,13 @@ const studies = [
   title="Research · Pereste Health"
   description="Pereste Health publishes safety research on how language models used in healthcare handle medications and medical advice, with the methods and results of each study."
 >
-  <PageOpening label="Research" title={"Safety research on the AI\u00a0models used in\u00a0healthcare."}>
+  <PageOpening title={"Safety research on the AI\u00a0models used in\u00a0healthcare."}>
     <p>
       We study how language models handle medications and medical advice, in openly released models (Qwen,
       MedGemma, Llama) and in Claude. Each study publishes its methods and results.
     </p>
     <div slot="figure" class="opening-figure">
-      <AtlasExplainer title="Each part of a dose has its own units, at its own depth in the model" />
+      <AtlasExplainer title="Drug names, routes, and dose numbers activate different neurons at different layers of the model" />
     </div>
     <Fragment slot="links">
       <a href="/research/medication-neuron-atlas/browse/" class="btn-primary">Open the atlas</a>
@@ -72,7 +76,6 @@ const studies = [
 
   <section class="work" aria-labelledby="published">
     <div class="container-page">
-      <p class="label-mono mb-4">Published</p>
       <h2 id="published">Studies, papers and tools.</h2>
       <ul class="items">
         {allItems.map((r) => (
@@ -88,12 +91,12 @@ const studies = [
                 </div>
               )}
               <div class="item-text">
-                <p class="label-mono">
+                <h3>{r.title}</h3>
+                <p class="item-meta">
                   {r.kind} · <time datetime={r.date}>{formatDate(new Date(r.date))}</time>
                   {r.draft && " · Draft"}
+                  {r.models && <> · {r.models}</>}
                 </p>
-                {r.models && <p class="label-mono item-models">{r.models}</p>}
-                <h3>{r.title}</h3>
                 <p class="item-line">{r.line}</p>
                 <span class="link-arrow mt-6">{r.draft ? "Preview draft" : "Read"}</span>
               </div>
@@ -108,7 +111,6 @@ const studies = [
     <div class="container-page">
       <div class="study-grid">
         <div>
-          <p class="label-mono mb-4">Questions</p>
           <h2 id="what-we-study">What we study</h2>
         </div>
         <dl class="study-list">
@@ -200,14 +202,16 @@ const studies = [
     min-width: 0;
     padding-inline: 0.5rem;
   }
-  .item-models {
-    margin-top: 0.5rem;
-    color: theme("colors.brand.muted");
-    line-height: 1.5;
-  }
   .item h3 {
-    margin-top: 1rem;
+    margin-top: 0;
     font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  }
+  .item-meta {
+    margin-top: 0.55rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: theme("colors.brand.muted");
+    font-variant-numeric: tabular-nums;
   }
   .item-line {
     margin-top: 0.75rem;

@@ -4,9 +4,9 @@ import type { Config } from "tailwindcss";
  * Pereste Health brand tokens.
  *
  * The brand is the lighthouse mark — deep navy and teal, with an indigo
- * mid-tone — over clean white and a cool light-gray wash. Typeface is
- * Montserrat throughout (medium for the wordmark, semibold/bold for
- * headings, regular for body).
+ * mid-tone — over clean white and a cool light-gray wash. Typeface is the
+ * native platform sans stack throughout (SF Pro on Apple platforms, system UI
+ * elsewhere), reserving monospace strictly for code and glyph canvases.
  *
  *   ink          deep navy — primary text and dark sections (logo navy)
  *   indigo       brand blue mid-tone — the wordmark color, secondary accent
@@ -41,29 +41,34 @@ const config: Config = {
       },
       fontFamily: {
         sans: [
-          "Montserrat",
-          "ui-sans-serif",
-          "system-ui",
+          '"Pereste Sans"',
           "-apple-system",
-          "Segoe UI",
-          "Roboto",
+          "BlinkMacSystemFont",
+          '"SF Pro Display"',
+          '"SF Pro Text"',
+          "system-ui",
+          '"Segoe UI"',
           "sans-serif",
         ],
-        // Headings use the same Montserrat stack at heavier weights.
         display: [
-          "Montserrat",
-          "ui-sans-serif",
+          '"Pereste Sans"',
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"SF Pro Display"',
+          '"SF Pro Text"',
           "system-ui",
+          '"Segoe UI"',
           "sans-serif",
         ],
-        // Labels placed on drawings, and the glyph art, are set in DM Mono.
-        mono: ["DM Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
-        // Kept as an alias so any lingering `font-serif` utilities still
-        // resolve to the brand typeface rather than a system serif.
+        mono: ["ui-monospace", '"SF Mono"', "Menlo", "monospace"],
         serif: [
-          "Montserrat",
-          "ui-sans-serif",
+          '"Pereste Sans"',
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"SF Pro Display"',
+          '"SF Pro Text"',
           "system-ui",
+          '"Segoe UI"',
           "sans-serif",
         ],
       },
@@ -74,7 +79,7 @@ const config: Config = {
         "wide-4": "0.24em",
       },
       maxWidth: {
-        prose: "68ch",
+        prose: "60ch",
         page: "76rem",
       },
     },

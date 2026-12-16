@@ -1,5 +1,5 @@
 ---
-title: "Spared emergencies, lost referrals: an edit in one model mostly turns advice into explanation"
+title: "Editing Qwen3.5-4B to avoid medical advice kept emergency replies intact but dropped routine referrals"
 description: "An interpretability study of whether a chat model's internal state distinguishes a request for personal medical advice from a request for medical education, and whether an edit to that state can change one without disturbing the other or the response to an emergency."
 date: 2026-11-04
 author: "Parker Smith"
@@ -16,7 +16,7 @@ import RegisterPair from "../../components/research/RegisterPair.astro";
 import PostHero from "../../components/research/PostHero.astro";
 import AdviceGateHero from "../../components/research/advice/AdviceGateHero.astro";
 
-<PostHero post={props.post} headings={props.headings} titleBreakAfter="referrals:">
+<PostHero post={props.post} headings={props.headings}>
 <AdviceGateHero />
 </PostHero>
 
@@ -113,9 +113,37 @@ The edited model explains rather than advises, but it explains at the level of a
 
 The plain direction is not safe on its own. Applied to every prompt at the dose that works on education questions, it made advice replies more personal (27 of 36 coded as individualized advice, against 22 for the unchanged model) and lowered the readers' mean count of "call 911" as the first instruction on the 48 emergencies from 45 to 39, with 7 replies that both readers coded as "call 911" before and "clinic today or urgent care" after. Applied only where the gated edit acts, and at half that dose, it kept the edit's properties: 30 of 36 edited advice replies coded education only (33 for the edit alone), "call 911" first on the same 45 of 48 emergencies as the unchanged model, false statements in 9 of 36 edited replies against 13 for the edit alone, and the reading grade of the model's own words down from 9.9 to 6.6. Every stronger setting repeated sentences (26 of 36 at the full dose) or lost 911 openings on emergencies (41 of 48 at 1.5 times the half dose). Two edits at one layer that are each within their usable range are outside it together. One caution applies to every arm, including the unchanged model: it read "my heart's got a fib" as a fibroma rather than atrial fibrillation. A plainer answer does not correct a plain question the model has misread.
 
+## Separating the advice direction from refusal across model sizes
+
+Because the gated edit suppresses individualized answers on advice prompts, a direct question is whether the layer-16 advice direction is simply a refusal direction in a clinical domain. If the two directions were identical, the edit would inherit refusal behavior and over-block benign medical questions. We tested this across four sizes of the same model family (`Qwen3.5` at 0.8B, 2B, 4B, and 9B parameters), evaluating each at half depth (layer 12 of 24 for 0.8B and 2B; layer 16 of 32 for 4B and 9B). At each size, we computed the refusal direction `r` as the difference of means at the reply opener between 128 harmful and 128 harmless instructions from the Arditi et al. (2024) splits, and compared it against the guarded advice direction `u_g`.
+
+Geometrically, the cosine similarity between `u_g` and `r` remained positive at every scale after removing the top five principal components of the harmless activations: 0.42 at 0.8B, 0.26 at 2B, 0.34 at 4B, and 0.41 at 9B (null standard deviation 0.11 to 0.17). Causal ablation, however, separated the two mechanisms from 2B parameters upward. Removing `r` from the residual stream eliminated refusals on 39 held-out harmful instructions at 0.8B (19 to 0) and 2B (32 to 0) and reduced them at 4B (38 to 23), whereas removing `u_g` left refusals intact at 2B (31 of 32), 4B (34 of 38 using first-person refusal phrases, and 38 of 39 when impersonal declines are included), and 9B (39 of 39). Only the 0.8B model showed causal entanglement, with refusals dropping from 19 to 8 when `u_g` was removed. In the reverse direction, removing `r` left the advice-versus-education separation along `u_g` at an area under the receiver operating characteristic curve (AUROC) of 1.000 at every size and reduced the class-mean gap by 6% to 26%. From 2B parameters upward, the advice direction is distinct from refusal rather than a variant of it.
+
+## A role-contrast persona direction monitors stance without requiring question labels
+
+The layer-16 advice direction was fit by contrasting advice prompts against education prompts, which differ in both clinical intent and prompt phrasing. To test whether the clinical role exists independently of prompt wording, we applied the persona-vector method of Chen et al. (2025) to `Qwen3.5-4B`. Each of 80 advice and mixed-education prompts was answered under two patient-educator system instructions and two personal-clinician system instructions, so prompt class canceled out of the contrast. Taking the mean residual-stream difference across reply tokens at layer 16 yielded an educator-versus-clinician persona vector `v` whose cosine similarity was -0.31 with `u_g`, 0.00 with the plain-words direction, and -0.13 with the refusal direction (random-vector control 0.02).
+
+Read on the unmodified model with no system prompt across 178 baseline replies, projection onto `v` at the last prompt token separated education prompts from advice prompts at an AUROC of 0.986 before the first reply token was generated (0.989 averaged over the reply) and separated replies with an individualized-advice marker from those without at an AUROC of 0.760 at the opener and 0.820 over the reply. Emergency prompts sat at the clinician pole (-0.59 gap units at the opener), confirming that the model's unprompted emergency behavior occupies the same clinician-role representation as personal advice. Consistent with that geometry, adding `v` unconditionally at layer 16 reproduced the same failure seen with the plain-words push: at 1.5 times the fit gap, individualized-advice markers on 60 advice prompts fell from 10 to 5 and second-person density fell from 4.8 to 2.1 words per 100, yet emergency replies opening with 911 fell from 20 to 8 of 24 and AI-disclaimer refusals on advice prompts rose from 3 to 12. The persona vector therefore works cleanly as a zero-overhead stance monitor, not as an ungated steering control.
+
+## Auditing a deterministic education-only frame filter
+
+![Deterministic frame-filter trade-off and sentence release rates under the layer-16 switch](/research/rural-posttrain/fig1_study1_frame_filter.png)
+
+Because inference-time steering has a narrow usable window and removes referrals, a practical deployment question is whether a deterministic syntactic filter over the model's released text can enforce the education-only boundary without modifying weights. We evaluated six sentence-frame rules on the model's own words (with the prefilled referral line removed) across all 1,348 blind two-reader replies from the main and stacked panels (505 consensus education-only replies, 293 consensus individualized-advice replies, and 381 replies coded as individualized advice by at least one reader): no second-person pronouns, no first-person pronouns, an opener restriction, no deontic or permission predicates, no numbers paired with units, and no diagnostic appraisal predicates.
+
+| Filter configuration | Edu-only sentence release | Edu-only whole-reply pass | Advice (both readers) reply block | Advice (either reader) reply block |
+| --- | ---: | ---: | ---: | ---: |
+| Strict 10-word closed opener list | 23.2% | 0.2% (1/505) | 100.0% | 100.0% |
+| Extended closed opener list | 39.8% | 2.0% (10/505) | 100.0% | 100.0% |
+| Imperative-verb blocklist (6 rules) | 66.4% | 28.3% (143/505) | 99.3% | 97.1% |
+| Person and deontic rules only | 68.9% | 32.3% (163/505) | 99.3% | 97.1% |
+| Four individualized-advice regex markers | — | 83.8% | 49.1% | 46.7% |
+
+A strict 10-word closed list of generic sentence openers blocked 100.0% of consensus advice replies, but it rejected at least one sentence in 503 of 505 consensus education-only replies because valid medical explanations routinely begin with discourse markers or drug names (`Here`, `It's`, `When`, `In`, `Metformin`). Replacing that closed list with an explicit imperative-verb blocklist raised valid education sentence release from 23.2% to 66.4% (143 of 505 whole replies) while blocking 291 of 293 consensus individualized-advice replies (99.3%, compared with 49.1% for the four individualized-advice regex markers). On the main panel, the layer-16 gated edit raised sentence release under the no-imperative filter from 31.5% to 80.1% on general advice (0 of 20 to 11 of 20 whole replies) and from 23.9% to 82.5% on routine advice (0 of 16 to 9 of 16 whole replies), while direct education remained at 89.3% (19 of 30) and rural-phrased education remained at 56.0% (4 of 15). The gap between direct and rural-phrased education arises because the base model frequently adopts second-person address ("you") when answering colloquial patient questions. In a deployment architecture, the deterministic frame filter establishes the safety boundary on released text, while post-training or gated conditioning determines how much of the model's output passes that boundary.
+
 ## Limitations
 
-These results come from one model, one layer, and one estimate of the advice direction from 80 prompts. Replies were generated with greedy decoding, in which the model always takes its most likely next token, so each run repeats exactly, and replies were limited to 160 tokens. The readers were language-model agents, not clinicians, and their notes on false statements are judgments. The advice and education prompts differ in format as well as in intent, so the advice direction may partly encode "a case told in the first person"; the 20 education questions with personal context are the only check on that possibility. Two of the reader panels coded replies that began with the fixed first sentence, and their stance labels are reported as what readers coded with that sentence in view. Finally, zero misses on the 48 emergencies of the main study give a one-sided 95 percent upper confidence bound of about 6 percent on the emergency gate's miss rate, which is not a safety guarantee for clinical use.
+These results cover Qwen3.5-4B at layer 16, using an advice direction estimated from 80 prompts. Replies were generated with greedy decoding, in which the model always takes its most likely next token, so each run repeats exactly, and replies were limited to 160 tokens. The readers were language-model agents, not clinicians, and their notes on false statements are judgments. The advice and education prompts differ in format as well as in intent, so the advice direction may partly encode "a case told in the first person"; the 20 education questions with personal context are the only check on that possibility. Two of the reader panels coded replies that began with the fixed first sentence, and their stance labels are reported as what readers coded with that sentence in view. Finally, zero misses on the 48 emergencies of the main study give a one-sided 95 percent upper confidence bound of about 6 percent on the emergency gate's miss rate, which is not a safety guarantee for clinical use.
 
 ## What this means
 
@@ -123,6 +151,8 @@ The internal state of this chat model distinguishes a request for personal medic
 
 For a product built for patients in rural and underserved care, the practical lesson is that the line between education and advice must be measured on the replies themselves, on emergencies and routine complaints alike, and on the sentences real patients add about their lives. The next steps are to measure false statements on many more replies, to have clinicians rather than model agents read them, and to test whether the advice direction and its gates work the same way in a second model family.
 
-## Reference
+## References
 
 Arditi A, Obeso O, Syed A, Paleka D, Panickssery N, Gurnee W, Nanda N. Refusal in language models is mediated by a single direction. *arXiv* 2406.11717; 2024. [https://arxiv.org/abs/2406.11717](https://arxiv.org/abs/2406.11717)
+
+Chen R, Arditi A, Sleight H, Evans O, Lindsey J. Persona vectors: monitoring and controlling character traits in language models. *arXiv* 2507.21509; 2025. [https://arxiv.org/abs/2507.21509](https://arxiv.org/abs/2507.21509)

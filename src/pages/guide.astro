@@ -29,7 +29,7 @@ const screens = [
   title="Pereste Guide · Pereste Health"
   description="Pereste Guide is a voice app, in development, that reads a patient's own discharge papers, lab results and care plan and explains them out loud in plain language. It does not give medical advice."
 >
-  <PageOpening label="Pereste Guide" title="Your care, explained out loud.">
+  <PageOpening title="Your health record explained aloud in plain language.">
     <p>
       Pereste Guide reads a patient's own discharge papers, lab results and care plan, and explains them out
       loud in plain language. It does not give medical advice. When something sounds urgent, it sends
@@ -48,9 +48,6 @@ const screens = [
             decoding="async"
           />
         </div>
-        <span class="pin pin-a">own records</span>
-        <span class="pin pin-b">plain words, out loud</span>
-        <span class="pin pin-c">urgent goes to a person</span>
       </div>
     </div>
     <a slot="links" href="mailto:parker@pereste.com" class="btn-primary">Ask about Guide</a>
@@ -58,8 +55,7 @@ const screens = [
 
   <section class="band band-tint">
     <div class="container-page">
-      <p class="label-mono mb-4">What it does</p>
-      <h2>Three screens, one patient's record.</h2>
+      <h2>How Guide organizes labs, medicines, and visits.</h2>
       <ul class="screens">
         {screens.map((s) => (
           <li>
@@ -79,7 +75,6 @@ const screens = [
   <section id="conditions" class="band">
     <div class="container-page split-grid">
       <div>
-        <p class="label-mono mb-4">Six chronic conditions</p>
         <h2>Type 2 diabetes first.</h2>
       </div>
       <div class="col">
@@ -94,7 +89,6 @@ const screens = [
   <section class="band band-tint" aria-labelledby="why">
     <div class="container-page split-grid">
       <div>
-        <p class="label-mono mb-4">Why plain language</p>
         <h2 id="why">Health literacy in the United States.</h2>
       </div>
       <dl class="rows rows-light">
@@ -120,7 +114,6 @@ const screens = [
   <section class="band band-ink">
     <div class="container-page split-grid">
       <div>
-        <p class="label-mono mb-4">Limits</p>
         <h2>What Guide does not do.</h2>
       </div>
       <dl class="rows">
@@ -143,7 +136,6 @@ const screens = [
   <section class="band">
     <div class="container-page split-grid">
       <div>
-        <p class="label-mono mb-4">Status</p>
         <h2>Status and availability.</h2>
       </div>
       <dl class="rows rows-light">
@@ -166,7 +158,6 @@ const screens = [
   <section class="band band-tint">
     <div class="container-page split-grid">
       <div>
-        <p class="label-mono mb-4">Research</p>
         <h2>Related research.</h2>
       </div>
       <div class="col">

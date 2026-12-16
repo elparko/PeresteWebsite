@@ -120,7 +120,7 @@ const summary = `${title}. ${info.phrase.map((p, i) => `${p.word}: ${words[i].li
         ctx.stroke();
         if (major) {
           ctx.fillStyle = "rgba(90,100,114,0.95)";
-          ctx.font = "500 10px Montserrat, ui-sans-serif, system-ui, sans-serif";
+          ctx.font = '500 10px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Segoe UI", sans-serif';
           ctx.textAlign = "right";
           ctx.textBaseline = "middle";
           ctx.fillText(s === 35 ? "step 36" : String(s + 1), c[3][0] - 7, c[3][1]);

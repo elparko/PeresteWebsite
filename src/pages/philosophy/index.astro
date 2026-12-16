@@ -1,0 +1,131 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageOpening from "../../components/PageOpening.astro";
+import { getPublishedPhilosophyPosts, formatDate } from "../../data/posts";
+
+const posts = await getPublishedPhilosophyPosts();
+---
+
+<Base
+  title="Philosophy · Pereste Health"
+  description="Essays from Pereste Health on clinical AI boundaries, regulation, and where software should stop."
+>
+  <PageOpening title="Where software stops and clinical care begins.">
+    <p>
+      Essays and notes on how we think about clinical AI, safety boundaries, regulation, and building tools
+      clinicians and patients can rely on between visits.
+    </p>
+  </PageOpening>
+
+  <section class="essays" aria-labelledby="essays-heading">
+    <div class="container-page">
+      <h2 id="essays-heading">Essays</h2>
+      <ul class="essay-list">
+        {posts.map((post) => (
+          <li>
+            <a href={`/philosophy/${post.id}/`} class:list={["essay-card", post.data.figure && "has-figure"]}>
+              {post.data.figure && (
+                <div class="essay-figure">
+                  <img src={post.data.figure.src} alt={post.data.figure.alt} loading="lazy" decoding="async" />
+                </div>
+              )}
+              <div class="essay-body">
+                <h3>{post.data.title}</h3>
+                <p class="essay-meta">
+                  {post.data.author} · <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                  {post.data.draft && " · Draft"}
+                </p>
+                <p class="essay-desc">{post.data.description}</p>
+                <span class="link-arrow mt-5">Read</span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .essays {
+    padding-block: clamp(3rem, 2.5rem + 3vw, 5.5rem);
+    background: #f6f8fa;
+    border-top: 1px solid theme("colors.brand.line");
+  }
+  .essay-list {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 2.25rem;
+  }
+  .essay-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 1.75rem;
+    border-radius: 1.25rem;
+    border: 1px solid theme("colors.brand.line");
+    background: #fff;
+    transition:
+      border-color var(--dur-hover) ease,
+      transform 200ms var(--ease-out);
+  }
+  .essay-card.has-figure {
+    padding: 0.75rem 0.75rem 1.75rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .essay-card:hover {
+      border-color: theme("colors.brand.ink");
+      transform: translateY(-2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .essay-card,
+    .essay-card:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+  .essay-figure {
+    min-width: 0;
+    width: 100%;
+    height: clamp(16rem, 26vw, 22rem);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: #f1f4f7;
+  }
+  .essay-figure img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .essay-body {
+    min-width: 0;
+  }
+  .essay-card.has-figure .essay-body {
+    padding-inline: 0.5rem;
+  }
+  .essay-body h3 {
+    font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.9rem);
+    line-height: 1.16;
+  }
+  .essay-meta {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: theme("colors.brand.muted");
+    font-variant-numeric: tabular-nums;
+  }
+  .essay-desc {
+    margin-top: 0.85rem;
+    max-width: 56ch;
+    color: rgb(35 44 84 / 0.82);
+  }
+  @media (min-width: 900px) {
+    .essay-card.has-figure {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      align-items: center;
+      gap: 2.5rem;
+      padding: 0.75rem 2.5rem 0.75rem 0.75rem;
+    }
+  }
+</style>

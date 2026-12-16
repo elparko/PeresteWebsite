@@ -37,29 +37,23 @@ const cardImage = card ? new URL(card.image, siteUrl).toString() : undefined;
     <link rel="canonical" href={canonicalHref} />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/PeresteSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/PeresteSans-Bold.woff2" as="font" type="font/woff2" crossorigin />
 
     {/* Marks the document as script-capable before first paint, so reveal
         styles only hide content when the observer that shows it will run. */}
     <script is:inline>document.documentElement.classList.add("js");</script>
 
-    {/* Brand typeface — Montserrat (per Pereste Health brand guidelines) */}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-
     {/* Open Graph */}
     <meta property="og:type" content={type} />
-    <meta property="og:site_name" content="Pereste" />
+    <meta property="og:site_name" content="Pereste Health" />
     <meta property="og:title" content={cardTitle} />
     <meta property="og:description" content={cardDescription} />
     <meta property="og:url" content={canonicalHref} />
     {card && cardImage && (
       <>
         <meta property="og:image" content={cardImage} />
-        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:type" content={card.image.endsWith(".png") ? "image/png" : "image/jpeg"} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content={card.alt} />

@@ -49,6 +49,26 @@ for (const source of researchFiles) {
   }
 }
 
+// Philosophy essays are dated by their source; the index by its newest entry.
+const philosophyDir = fileURLToPath(new URL("./src/content/philosophy", import.meta.url));
+const philosophyFiles = (existsSync(philosophyDir) ? readdirSync(philosophyDir) : []).map(
+  (f) => `src/content/philosophy/${f}`,
+);
+for (const source of philosophyFiles) {
+  const file = source.split("/").pop();
+  if (!/\.(mdx?|astro)$/.test(file)) continue;
+  try {
+    const iso = execSync(`git log -1 --format=%cI -- "${source}"`, {
+      encoding: "utf8",
+    }).trim();
+    if (!iso) continue;
+    lastmodByPath[`/philosophy/${file.replace(/\.(mdx?|astro)$/, "")}`] = iso;
+    if (!lastmodByPath["/philosophy"] || iso > lastmodByPath["/philosophy"]) lastmodByPath["/philosophy"] = iso;
+  } catch {
+    // same fallback as above
+  }
+}
+
 export default defineConfig({
   site: "https://pereste.com",
   integrations: [

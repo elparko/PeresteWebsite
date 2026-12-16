@@ -16,7 +16,7 @@ const scope = {};
     white: "#FFFFFF",
     amber: "#F2A33A",
   };
-  const MONO = '"DM Mono", ui-monospace, "SF Mono", Menlo, monospace';
+  const MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
   const pieces = {};
   const order = [];
 

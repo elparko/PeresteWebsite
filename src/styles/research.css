@@ -29,11 +29,11 @@
   color: inherit;
 }
 .rfig-num {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #0f9ba8;
+  color: #0a6f79;
 }
 .rfig-title {
   font-size: 1.05rem;
@@ -45,21 +45,24 @@
 .prose-page .rfig p,
 .rfig p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   line-height: 1.55;
   color: #5a6472;
+  max-width: 56ch;
 }
 .rfig .rfig-caption,
 .prose-page .rfig .rfig-caption {
   margin-top: 1.25rem;
   font-size: 0.85rem;
   color: #5a6472;
+  max-width: 56ch;
 }
 .rfig .rfig-hint,
 .prose-page .rfig .rfig-hint {
   margin-top: 0.75rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: #5a6472;
+  max-width: 56ch;
 }
 
 /* Segmented control for switching between prompt classes or sets. */
@@ -294,7 +297,7 @@
   gap: 0.9rem;
 }
 .rview-bubble {
-  max-width: 92%;
+  max-width: min(92%, 38rem);
   padding: 0.85rem 1rem;
   border-radius: 1.1rem;
   font-size: 0.85rem;
@@ -307,6 +310,7 @@
   font-size: 0.85rem;
   line-height: 1.6;
   color: #232c54;
+  max-width: 60ch;
 }
 .rview-bubble p:first-of-type {
   margin-top: 0;
@@ -322,15 +326,14 @@
   border-bottom-left-radius: 0.3rem;
 }
 .rview-edited {
-  background: #ffffff;
-  border: 1.5px solid #0f9ba8;
+  background: #eef7f8;
 }
 .rview-who {
   display: block;
   margin-bottom: 0.35rem;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #5a6472;
 }

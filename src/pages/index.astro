@@ -4,51 +4,96 @@ import GlyphArt from "../components/GlyphArt.astro";
 import ConditionChips from "../components/ConditionChips.astro";
 import { researchItems } from "../data/researchItems";
 
-const research = researchItems;
+const featuredResearch = researchItems.slice(0, 3);
+const totalStudies = researchItems.length;
 ---
 
 <Base
   title="Pereste Health"
-  description="Pereste Health builds Pereste Guide, a voice app in development for rural chronic care, and publishes open safety research on clinical AI models."
+  description="Pereste Health is a Louisiana healthcare AI company building Pereste Guide for rural chronic care and publishing open safety research on clinical language models."
 >
-  <section class="home-top">
+  <section class="home-hero">
     <div class="container-page">
-      <h1>
-        AI for rural chronic care, built on open safety research.
-      </h1>
-
-      <div class="featured-release" aria-labelledby="featured-lighthouse-title">
-        <div class="featured-copy">
-          <h2 id="featured-lighthouse-title">
-            Pereste Lighthouse: map where a medical AI fails, and which layer drives it.
-          </h2>
-          <p class="featured-lede">
-            Now open source (December 8, 2026): a clinical safety and mechanistic auditing harness with 120 paired FDA-label cases,
-            safe-patient over-refusal controls, four-turn pushback testing, and an interactive offline report.
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1>
+            Clinical AI for rural chronic care backed by open safety research.
+          </h1>
+          <p class="hero-lede">
+            Pereste Health is a Louisiana company working to close the gap between a medical record and a
+            patient's daily life. We are building Pereste Guide, a voice app that explains a patient's own
+            health record in everyday language, and we publish open safety research on clinical language models.
           </p>
-          <div class="featured-actions">
-            <a href="/research/lighthouse/report.html" class="btn-primary">Open interactive report</a>
-            <a href="/research/lighthouse/" class="link-arrow">Read the study</a>
-            <a href="https://github.com/Pereste-Health/lighthouse" class="link-arrow" rel="noopener noreferrer" target="_blank">GitHub</a>
+          <div class="hero-actions">
+            <a href="/guide/" class="btn-primary">See Pereste Guide</a>
+            <a href="/about/" class="btn-secondary">About Pereste</a>
+            <a href="/research/" class="link-arrow">Read our research</a>
           </div>
         </div>
-        <a href="/research/lighthouse/" class="featured-art" aria-label="Read the Pereste Lighthouse release study">
-          <img
-            src="/images/research/tile-lighthouse.svg"
-            alt="Top-down circular Pereste Lighthouse clinical safety map showing ten clinical test pass rates around an octagonal lantern core."
-            width="560"
-            height="420"
-            loading="eager"
-            decoding="async"
-          />
-        </a>
+
+        <figure class="hero-visual">
+          <div class="hero-frame">
+            <picture>
+              <source type="image/webp" srcset="/images/art/footer-open-sea-1200.webp 1200w, /images/art/footer-open-sea.webp 2400w" sizes="(min-width: 1024px) 46vw, 100vw" />
+              <img
+                src="/images/art/footer-open-sea.jpg"
+                alt="An oil painting of the sea at evening, with a low sun laying a road of light across the swell and a small lighthouse on a spit at the horizon."
+                width="2400"
+                height="800"
+                loading="eager"
+                decoding="async"
+              />
+            </picture>
+          </div>
+          <figcaption class="hero-caption">
+            Based in Louisiana. Built for clinics serving rural and underserved communities.
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="mission hairline" aria-labelledby="mission-heading">
+    <div class="container-page">
+      <div class="mission-grid">
+        <div>
+          <h2 id="mission-heading">Too many patients leave the clinic with paperwork they cannot act on.</h2>
+        </div>
+        <div class="mission-body">
+          <p>
+            Discharge summaries, lab panels, and medication lists are written for charts and billing, not
+            for a patient managing diabetes or heart failure at home. When instructions are hard to parse,
+            missed doses and preventable hospital visits follow.
+          </p>
+          <p>
+            Pereste Health builds tools that sit alongside a patient's care team. We translate a patient's
+            own records into calm, spoken explanations while testing and publishing the safety limits of
+            the underlying models.
+          </p>
+          <dl class="mission-stats">
+            <div>
+              <dt>About 90 million</dt>
+              <dd>
+                U.S. adults have literacy skills insufficient for modern healthcare settings.
+                <span>Source: JAMA</span>
+              </dd>
+            </div>
+            <div>
+              <dt>59%</dt>
+              <dd>
+                of adults 65 and older have basic or below-basic health literacy.
+                <span>Source: AHA Scientific Statement</span>
+              </dd>
+            </div>
+          </dl>
+        </div>
       </div>
     </div>
   </section>
 
   {/* Two halves of equal size: Guide on a light ground, Research on navy. */}
   <section class="split" aria-label="The two sides of Pereste">
-    <a href="/guide/" class="half half-guide" data-half aria-labelledby="half-guide-cta half-guide-label">
+    <a href="/guide/" class="half half-guide" data-half aria-labelledby="half-guide-title">
       <GlyphArt
         piece="name-field"
         label="Rows of the word Pereste, with two cones of brighter letters forming a lighthouse's twin beams."
@@ -57,36 +102,44 @@ const research = researchItems;
         ground={false}
         options={{
           quiet: [
-            { x: 0, y: 0, w: 0.62, h: 0.13, feather: 0.08 },
-            { x: 0, y: 0.74, w: 1, h: 0.26, feather: 0.1 },
+            { x: 0, y: 0, w: 0.62, h: 0.14, feather: 0.08 },
+            { x: 0, y: 0.72, w: 1, h: 0.28, feather: 0.1 },
           ],
         }}
       />
       <div class="half-inner">
-        <p class="label-mono" id="half-guide-label">Guide · for patients</p>
+        <div class="half-head">
+          <h2 id="half-guide-title">Pereste Guide</h2>
+        </div>
         <div class="half-stage">
           <div class="phone">
             <div class="device device-sm">
-              <img src="/images/app-home.webp" alt="The Guide app's home screen, showing a patient's own lab result and next visit." width="720" height="1558" loading="eager" decoding="async" />
+              <img
+                src="/images/app-home.webp"
+                alt="The Guide app's home screen, showing a patient's own lab result and next visit."
+                width="720"
+                height="1558"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
-            <span class="pin pin-a">own records</span>
-            <span class="pin pin-b">plain words, out loud</span>
-            <span class="pin pin-c">urgent goes to a person</span>
           </div>
         </div>
         <div class="half-foot">
           <p>
-            A voice app in development that reads your own health record aloud in plain language, built for
-            rural chronic care.
+            A voice app in development that reads your own discharge papers, lab results, and care plan
+            aloud in plain language, built for rural chronic care.
           </p>
-          <span class="btn-primary" id="half-guide-cta">See Guide</span>
+          <span class="btn-primary">Explore Guide</span>
         </div>
       </div>
     </a>
 
-    <a href="/research/" class="half half-research" data-half aria-labelledby="half-research-cta half-research-label">
+    <a href="/research/" class="half half-research" data-half aria-labelledby="half-research-title">
       <div class="half-inner">
-        <p class="label-mono" id="half-research-label">Research · on models</p>
+        <div class="half-head">
+          <h2 id="half-research-title">Clinical model auditing</h2>
+        </div>
         <div class="half-stage">
           <GlyphArt
             piece="headland"
@@ -101,10 +154,10 @@ const research = researchItems;
         </div>
         <div class="half-foot">
           <p>
-            Open safety research on clinical language models: where dosing breaks down, when patient context
-            weakens emergency triage, and what fixes hold.
+            Open studies on where clinical language models fail on medication dosing, emergency pushback,
+            and misheard drug names, with public methods, harnesses, and formal proofs.
           </p>
-          <span class="btn-inverse" id="half-research-cta">Read the research</span>
+          <span class="btn-inverse">Read the research</span>
         </div>
       </div>
     </a>
@@ -114,21 +167,21 @@ const research = researchItems;
     <div class="container-page">
       <div class="band-grid">
         <div>
-          <h2>Built to explain, not prescribe.</h2>
+          <h2>Grounded in the patient's own chart, never guessing.</h2>
         </div>
         <div>
           <dl class="facts">
             <div>
               <dt class="label-mono">Own records</dt>
-              <dd>Reads your discharge papers, lab results, and care plan.</dd>
+              <dd>Reads discharge papers, lab results, and care plans directly from the patient's record.</dd>
             </div>
             <div>
-              <dt class="label-mono">Plain words</dt>
-              <dd>Explains them aloud in everyday language, without giving medical advice.</dd>
+              <dt class="label-mono">Plain language</dt>
+              <dd>Explains medications and results aloud in everyday words, without diagnosing or prescribing.</dd>
             </div>
             <div>
-              <dt class="label-mono">Urgent</dt>
-              <dd>When symptoms sound urgent, it sends you to a person.</dd>
+              <dt class="label-mono">Human escalation</dt>
+              <dd>Recognizes urgent warning signs and directs the patient to a clinician or emergency care.</dd>
             </div>
           </dl>
           <p class="label-mono mt-10 mb-4">Six chronic conditions</p>
@@ -145,14 +198,20 @@ const research = researchItems;
       label=""
       class="band-field"
       ground={false}
-      options={{ figure: false, interactive: false, animated: false, fieldAlpha: 0.1 }}
+      options={{ figure: false, interactive: false, animated: false, fieldAlpha: 0.08 }}
     />
     <div class="container-page">
-      <div class="band-head">
-        <h2>Open safety research on healthcare AI.</h2>
+      <div class="research-header">
+        <div>
+          <h2>Recent safety research.</h2>
+          <p class="research-sub">
+            Every study is published with its methods and results, and feeds directly back into how we build Pereste Guide.
+          </p>
+        </div>
+        <a href="/research/" class="link-arrow link-light">All {totalStudies} studies</a>
       </div>
       <ul class="tiles">
-        {research.map((r) => (
+        {featuredResearch.map((r) => (
           <li>
             <a href={r.href} class="tile">
               <div class="tile-figure">
@@ -162,79 +221,146 @@ const research = researchItems;
                   <img src={r.image} alt={r.alt} loading="lazy" decoding="async" />
                 )}
               </div>
-              <p class="label-mono tile-models">{r.models}</p>
               <h3>{r.title}</h3>
+              <p class="tile-meta">{r.kind} · {r.models}</p>
               <p class="tile-line">{r.line}</p>
             </a>
           </li>
         ))}
       </ul>
-      <p class="join">
-        Every study feeds back into how we build Pereste Guide.
-      </p>
-      <a href="/research/" class="link-arrow link-light mt-8">All research</a>
     </div>
   </section>
 </Base>
 
 <style>
-  .home-top {
-    padding-top: clamp(2.5rem, 1.5rem + 4vw, 5rem);
-    padding-bottom: clamp(2rem, 1.25rem + 3vw, 3.75rem);
+  .home-hero {
+    position: relative;
+    padding-top: clamp(3rem, 2rem + 4.5vw, 5.5rem);
+    padding-bottom: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+    background: radial-gradient(75% 65% at 50% 0%, rgba(230, 244, 246, 0.55) 0%, rgba(255, 255, 255, 0) 70%);
   }
-  .home-top h1 {
-    max-width: 24ch;
-    font-size: clamp(2.1rem, 1.2rem + 3.2vw, 3.6rem);
-    line-height: 1.04;
-  }
-
-  .featured-release {
-    margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
-    padding-top: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
-    border-top: 2px solid theme("colors.brand.ink");
+  .hero-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 2rem;
+    gap: 2.5rem;
     align-items: center;
   }
-  .featured-copy h2 {
-    margin-top: 0;
-    font-size: clamp(1.45rem, 1.05rem + 1.35vw, 2.05rem);
-    line-height: 1.15;
-    max-width: 28ch;
+  .hero-grid > *,
+  .mission-grid > *,
+  .band-grid > *,
+  .tiles > li {
+    min-width: 0;
   }
-  .featured-lede {
-    margin-top: 0.85rem;
-    max-width: 56ch;
-    font-size: 1.0625rem;
+  .hero-copy h1 {
+    max-width: 18ch;
+    font-size: clamp(2.25rem, 1.35rem + 3.4vw, 3.85rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+  .hero-lede {
+    margin-top: 1.5rem;
+    max-width: 52ch;
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
     line-height: 1.58;
-    color: rgb(35 44 84 / 0.84);
+    color: rgb(35 44 84 / 0.82);
   }
-  .featured-actions {
-    margin-top: 1.4rem;
+  .hero-actions {
+    margin-top: 2rem;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.9rem 1.75rem;
+    gap: 0.85rem 1.25rem;
   }
-  .featured-art {
+  .hero-visual {
+    margin: 0;
+  }
+  .hero-frame {
+    overflow: hidden;
+    border-radius: 1.25rem;
+    border: 1px solid theme("colors.brand.line");
+    background: theme("colors.brand.subtle");
+    box-shadow: 0 24px 48px -28px rgba(35, 44, 84, 0.25);
+  }
+  .hero-frame img {
     display: block;
-    max-width: 26rem;
     width: 100%;
-    justify-self: center;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: 55% 50%;
   }
-  .featured-art img {
-    display: block;
-    width: 100%;
-    height: auto;
+  .hero-caption {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: theme("colors.brand.muted");
   }
-  @media (min-width: 900px) {
-    .featured-release {
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
-      gap: 3rem;
+  @media (min-width: 1024px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 4rem;
     }
-    .featured-art {
-      justify-self: end;
+  }
+
+  .mission {
+    padding-block: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+  }
+  .mission-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+  .mission-grid h2 {
+    max-width: 18ch;
+  }
+  .mission-body p {
+    max-width: 58ch;
+    font-size: 1.0625rem;
+    line-height: 1.62;
+    color: rgb(35 44 84 / 0.85);
+  }
+  .mission-body p + p {
+    margin-top: 1rem;
+  }
+  .mission-stats {
+    margin-top: 2.25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .mission-stats > div {
+    padding-top: 1.25rem;
+    border-top: 1px solid theme("colors.brand.line");
+  }
+  .mission-stats dt {
+    font-family: theme("fontFamily.display");
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    color: theme("colors.brand.ink");
+  }
+  .mission-stats dd {
+    margin-top: 0.35rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: rgb(35 44 84 / 0.82);
+  }
+  .mission-stats dd span {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    color: theme("colors.brand.muted");
+  }
+  @media (min-width: 640px) {
+    .mission-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.25rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .mission-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 4rem;
     }
   }
 
@@ -274,54 +400,28 @@ const research = researchItems;
   .half-inner {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1.75rem;
     height: 100%;
-    padding: 2rem 1.5rem 2.25rem;
+    padding: 2.25rem 1.5rem 2.5rem;
+  }
+  .half-head h2 {
+    margin-top: 0.5rem;
+    font-size: clamp(1.65rem, 1.25rem + 1.4vw, 2.25rem);
+    line-height: 1.12;
   }
   .half-stage {
     position: relative;
     display: grid;
     place-items: center;
   }
-  /* The headland keeps its whole lighthouse, lamp included, inside this box
-     at every width: the box is tall, and nothing overlaps it. */
   .half :global(.headland-art) {
     width: 100%;
-    height: clamp(30rem, 123vw, 36rem);
+    height: clamp(26rem, 100vw, 34rem);
   }
   .phone {
     position: relative;
-    width: min(58%, 15.5rem);
+    width: min(56%, 15rem);
     margin-block: 0.5rem;
-  }
-  .pin {
-    position: absolute;
-    white-space: nowrap;
-    font-family: theme("fontFamily.mono");
-    font-size: 0.7rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 0.4rem 0.55rem;
-    border-radius: 3px;
-    background: theme("colors.brand.ink");
-    color: #fff;
-    box-shadow: 0 6px 16px -8px rgba(35, 44, 84, 0.5);
-  }
-  .pin-a {
-    top: 16%;
-    right: calc(100% - 1.25rem);
-  }
-  .pin-b {
-    top: 44%;
-    left: calc(100% - 1.25rem);
-    background: theme("colors.brand.accent-soft");
-    color: #0a6f79;
-    box-shadow: inset 0 0 0 1px theme("colors.brand.accent");
-  }
-  .pin-c {
-    bottom: 12%;
-    right: calc(100% - 1.25rem);
   }
   .half-foot {
     display: flex;
@@ -331,7 +431,7 @@ const research = researchItems;
     margin-top: auto;
   }
   .half-foot p {
-    max-width: 30rem;
+    max-width: 32rem;
     font-size: 1.0625rem;
     line-height: 1.55;
   }
@@ -349,58 +449,35 @@ const research = researchItems;
       background-color: theme("colors.brand.subtle");
     }
   }
-  @media (max-width: 1199px) {
-    .pin-a,
-    .pin-c {
-      right: auto;
-      left: -3.75rem;
-    }
-    .pin-b {
-      left: auto;
-      right: -3.75rem;
-    }
-  }
-  @media (max-width: 639px) {
-    .phone {
-      text-align: center;
-    }
-    .pin {
-      position: static;
-      display: inline-block;
-      margin: 0.6rem 0.15rem 0;
-      font-size: 0.62rem;
-      padding: 0.3rem 0.4rem;
-    }
-  }
   @media (min-width: 900px) {
     .split {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
     .half-inner {
-      padding: 2.5rem clamp(1.5rem, 3.5vw, 3.5rem) 3rem;
+      padding: 3rem clamp(1.75rem, 3.5vw, 3.5rem) 3.25rem;
     }
     .half-guide .half-inner {
       margin-left: auto;
-      max-width: calc(38rem + clamp(1.5rem, 3.5vw, 3.5rem));
+      max-width: calc(38rem + clamp(1.75rem, 3.5vw, 3.5rem));
       padding-left: 2.5rem;
     }
     .half-research .half-inner {
-      max-width: calc(38rem + clamp(1.5rem, 3.5vw, 3.5rem));
+      max-width: calc(38rem + clamp(1.75rem, 3.5vw, 3.5rem));
       padding-right: 2.5rem;
     }
     .half-stage {
       flex: 1;
     }
     .half :global(.headland-art) {
-      height: clamp(35rem, 52vw, 47.5rem);
+      height: clamp(32rem, 44vw, 40rem);
     }
     .phone {
-      width: min(46%, 15.5rem);
+      width: min(48%, 15.5rem);
     }
   }
 
   .band {
-    padding-block: clamp(4rem, 3rem + 5vw, 7rem);
+    padding-block: clamp(4rem, 3rem + 5vw, 6.5rem);
   }
   .band h2 {
     max-width: 18ch;
@@ -421,8 +498,8 @@ const research = researchItems;
   }
   .facts dd {
     margin-top: 0.4rem;
-    font-size: 1.125rem;
-    line-height: 1.5;
+    font-size: 1.0625rem;
+    line-height: 1.55;
     color: rgb(35 44 84 / 0.88);
   }
   @media (min-width: 640px) {
@@ -444,19 +521,33 @@ const research = researchItems;
     inset: 0;
     z-index: -1;
   }
-  .tile {
-    background: theme("colors.brand.ink");
-  }
   .band-research .label-mono {
     color: theme("colors.brand.teal-pale");
   }
-  .band-research h2 {
-    max-width: 20ch;
+  .research-header {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    align-items: flex-start;
+  }
+  .research-sub {
+    margin-top: 0.75rem;
+    max-width: 44rem;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    color: rgb(255 255 255 / 0.8);
+  }
+  @media (min-width: 900px) {
+    .research-header {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
   }
   .tiles {
     display: grid;
     gap: 1.5rem;
-    margin-top: 3rem;
+    margin-top: 2.75rem;
   }
   @media (min-width: 900px) {
     .tiles {
@@ -470,6 +561,7 @@ const research = researchItems;
     padding: 0.75rem 0.75rem 1.5rem;
     border-radius: 1.25rem;
     border: 1px solid rgb(255 255 255 / 0.16);
+    background: theme("colors.brand.ink");
     transition:
       border-color var(--dur-hover) ease,
       transform 200ms var(--ease-out);
@@ -501,25 +593,30 @@ const research = researchItems;
   .tile-figure :global(.tile-glyph) {
     height: 100%;
   }
-  .tile-models {
-    margin: 1.25rem 0.5rem 0;
-    line-height: 1.5;
-  }
   .tile h3 {
-    margin: 0.5rem 0.5rem 0;
+    margin: 1.25rem 0.5rem 0;
+    font-size: 1.25rem;
+    line-height: 1.28;
+  }
+  .tile-meta {
+    margin: 0.45rem 0.5rem 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: theme("colors.brand.teal-pale");
+    font-variant-numeric: tabular-nums;
   }
   .tile-line {
-    margin: 0.6rem 0.5rem 0;
-    font-size: 1rem;
-    line-height: 1.5;
+    margin: 0.65rem 0.5rem 0;
+    font-size: 0.95rem;
+    line-height: 1.55;
     color: rgb(255 255 255 / 0.78);
-  }
-  .join {
-    margin-top: 3rem;
-    max-width: 44rem;
-    color: rgb(255 255 255 / 0.82);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .link-light {
     color: #fff;
+    white-space: nowrap;
   }
 </style>

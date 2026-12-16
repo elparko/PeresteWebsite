@@ -1,5 +1,5 @@
 ---
-title: "A good marker, a poor target: neurons that predict danger barely change the urgency reading"
+title: "Neurons that predict a dangerous regimen barely change the model's urgency reading when silenced"
 description: "Thousands of units in two open language models respond differently to a safe and a dangerous version of the same regimen, but switching off the most predictive of them left more than 99% of the difference in how urgently the model rates dangerous and harmless messages in place. In a follow-up with positive controls, swapping the whole reply position lowered that difference by 43%, whereas swapping every feed-forward neuron there changed it by no detectable amount."
 date: 2026-11-14
 author: "Parker Smith"
@@ -15,7 +15,7 @@ import "../../styles/research-atlas.css";
 import UrgencyReading from "../../components/research/danger-control/UrgencyReading.astro";
 import PostHero from "../../components/research/PostHero.astro";
 
-<PostHero post={props.post} headings={props.headings} titleBreakAfter="target:">
+<PostHero post={props.post} headings={props.headings}>
 <StringsExplainer />
 </PostHero>
 

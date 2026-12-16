@@ -2,6 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------- Pereste Sans (custom SIL OFL literacy cut) ---------- */
+@font-face {
+  font-family: "Pereste Sans";
+  src: url("/fonts/PeresteSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pereste Sans";
+  src: url("/fonts/PeresteSans-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pereste Sans";
+  src: url("/fonts/PeresteSans-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pereste Sans";
+  src: url("/fonts/PeresteSans-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pereste Sans";
+  src: url("/fonts/PeresteSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ---------- base typography + tokens ---------- */
 @layer base {
   :root {
@@ -66,6 +107,11 @@
     text-wrap: pretty;
   }
 
+  dd,
+  li {
+    text-wrap: pretty;
+  }
+
   a {
     transition: color var(--dur-hover) ease;
   }
@@ -83,10 +129,6 @@
     @apply mx-auto w-full max-w-page px-6 md:px-10;
   }
 
-  .eyebrow {
-    @apply text-xs uppercase tracking-[0.18em] font-semibold text-brand-muted;
-  }
-
   .lede {
     @apply text-lg md:text-xl text-brand-ink/80 max-w-prose;
     font-family: theme("fontFamily.sans");
@@ -96,9 +138,10 @@
     @apply border-t border-brand-line;
   }
 
-  /* Short technical label placed on or beside a drawing. */
+  /* Section and metadata labels: clean sans-serif with tabular numerals, never monospace. */
   .label-mono {
-    @apply font-mono text-[0.72rem] font-medium uppercase tracking-[0.12em] text-brand-accent-text;
+    @apply font-sans text-[0.8125rem] font-medium tracking-normal normal-case text-brand-accent-text;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Pressable elements: feedback lives on the press and it is instant. */
@@ -282,6 +325,12 @@
   .prose-page a:hover {
     text-decoration-color: theme("colors.brand.ink");
   }
+  .prose-page a.btn-primary {
+    @apply text-brand-surface no-underline;
+  }
+  .prose-page a.link-arrow {
+    @apply no-underline;
+  }
   .prose-page hr {
     @apply my-12 border-0 border-t border-brand-line;
   }
@@ -314,7 +363,7 @@
     @apply mt-8 w-full rounded-2xl;
   }
   .prose-page figcaption {
-    @apply mt-3 text-sm text-brand-muted;
+    @apply mt-3 text-sm text-brand-muted max-w-[56ch];
   }
   .prose-page sup a {
     @apply no-underline;

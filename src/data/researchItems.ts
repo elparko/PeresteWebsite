@@ -116,7 +116,7 @@ export const researchItems: ResearchItem[] = [
   {
     href: "/research/advice-vs-education/",
     models: "Qwen3.5-4B",
-    title: "Spared emergencies, lost referrals: an edit in one model mostly turns advice into explanation",
+    title: "Editing Qwen3.5-4B to avoid medical advice kept emergency replies intact but dropped routine referrals",
     line: "Testing whether a chat model's internal state separates medical advice from medical education, and what breaks when you edit it.",
     date: "2026-11-04",
     kind: "Study",

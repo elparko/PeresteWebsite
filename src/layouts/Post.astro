@@ -18,6 +18,9 @@ interface Props {
   figure?: { src: string; alt: string; caption?: string };
   metaTitle?: string;
   metaDescription?: string;
+  backHref?: string;
+  backLabel?: string;
+  footerBackLabel?: string;
 }
 
 const {
@@ -33,6 +36,9 @@ const {
   figure,
   metaTitle,
   metaDescription,
+  backHref = "/research/",
+  backLabel = "Research",
+  footerBackLabel = "All research",
 } = Astro.props;
 const sections = toc ? headings.filter((h) => h.depth === 2) : [];
 const post = { title, description, date, updated, author, links, figure };
@@ -51,12 +57,12 @@ const post = { title, description, date, updated, author, links, figure };
       <div class="post-with-contents post-wide">
         {sections.length >= 3 && <PostContents headings={sections} top={false} />}
         <div class="prose-page mx-auto">
-          {!hero && <PostHero post={post} headings={sections} />}
+          {!hero && <PostHero post={post} headings={sections} backHref={backHref} backLabel={backLabel} />}
           <slot />
         </div>
       </div>
       <div class="hairline post-measure mx-auto mt-16 pt-8">
-        <a href="/research" class="link-arrow">All research</a>
+        <a href={backHref} class="link-arrow">{footerBackLabel}</a>
       </div>
     </div>
   </article>

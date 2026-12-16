@@ -14,16 +14,17 @@ const cols = [
     heading: "Research",
     links: [
       { href: "/research/", label: "All research" },
-      { href: "/research/medication-neuron-atlas/", label: "Medication neuron atlas" },
-      { href: "/research/what-a-model-learned-about-a-dose/", label: "The number comes last" },
+      { href: "/research/lighthouse/", label: "Pereste Lighthouse" },
+      { href: "/research/clinlean/", label: "ClinLean" },
       { href: "/research/dosegate/", label: "DoseGate" },
-      { href: "/research/advice-vs-education/", label: "Advice versus education" },
+      { href: "/research/medication-neuron-atlas/", label: "Medication neuron atlas" },
     ],
   },
   {
     heading: "Company",
     links: [
       { href: "/about/", label: "About" },
+      { href: "/philosophy/", label: "Philosophy" },
       { href: "/careers/", label: "Careers" },
       { href: "/press/", label: "Press" },
       { href: "mailto:parker@pereste.com", label: "parker@pereste.com" },
@@ -60,7 +61,7 @@ const scene = footerSceneFor(Astro.url.pathname);
           <img src="/logos/pereste-mark.svg" alt="" width="40" height="42" class="h-11 w-auto" loading="lazy" decoding="async" />
           <span class="leading-none">
             <span class="block font-display text-xl font-semibold tracking-[0.18em] uppercase text-brand-indigo">Pereste</span>
-            <span class="mt-1 block font-display text-[0.68rem] font-medium tracking-[0.3em] uppercase text-[#0a6f79]">Health</span>
+            <span class="mt-1 block font-display text-[0.72rem] font-medium tracking-[0.26em] uppercase text-[#0a6f79]">Health</span>
           </span>
         </a>
         <p class="mt-5 max-w-xs text-sm leading-relaxed text-brand-ink/85">
@@ -131,12 +132,12 @@ const scene = footerSceneFor(Astro.url.pathname);
     }
   }
   .footer-heading {
-    font-family: theme("fontFamily.mono");
-    font-size: 0.72rem;
-    font-weight: 500;
+    font-family: theme("fontFamily.sans");
+    font-size: 0.8125rem;
+    font-weight: 600;
     line-height: 1.4;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    text-transform: none;
     color: #0a6f79;
   }
   .footer-link {

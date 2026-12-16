@@ -5,7 +5,7 @@ import GlyphArt from "../components/GlyphArt.astro";
 
 const practices = [
   {
-    label: "Educates, does not advise",
+    label: "Patient education only",
     line: "Guide explains a patient's own records and does not give medical advice. When something sounds urgent, it sends the patient to a person.",
   },
   {
@@ -23,7 +23,7 @@ const practices = [
   title="About · Pereste Health"
   description="Pereste Health Inc. is a Louisiana company that builds Pereste Guide, a voice app in development that explains a patient's own health record in plain language, and publishes safety research on healthcare AI."
 >
-  <PageOpening label="About" title="Safer AI for rural chronic care, built in the open.">
+  <PageOpening title="Plain-language AI for rural chronic care, with published safety research.">
     <p>Pereste Health Inc. is a Louisiana company.</p>
     <p>Pereste Guide is in development. Each study is published here with its methods and results.</p>
     <div slot="figure" class="about-figure">
@@ -55,9 +55,10 @@ const practices = [
         <div class="line-col">
           <p class="label-mono">Research · on models</p>
           <p>
-            We study how language models handle medications and medical advice, in openly released models and
-            in Claude. The published work is a medication neuron atlas of Qwen3-8B with two posts of
-            findings from it, the DoseGate output layer, and a study of advice versus education in Qwen3.5-4B.
+            We study how clinical language models handle medications, emergency triage, and medical advice,
+            in openly released models and frontier systems. Our published work spans mechanistic auditing
+            (Pereste Lighthouse and the medication neuron atlas), formal verification of clinical guidelines
+            (ClinLean), deterministic dosing guards (DoseGate), and voice and multi-turn safety evaluations.
           </p>
           <a href="/research/" class="link-arrow">Read the research</a>
         </div>

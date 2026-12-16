@@ -1,0 +1,69 @@
+---
+const SCENES = {
+  "blue-hour": {
+    base: "/images/art/capitol-blue-hour",
+    alt: "A colorful pastel painting of the California State Capitol at dusk after rain. Its windows and portico arches glow warm yellow under a pale green dome with a gold lantern, and the wet plaza in front reflects the lights. Tall palms stand against an orange and violet sky, with poppies and roses in the foreground.",
+  },
+  "golden-hour": {
+    base: "/images/art/capitol-golden-hour",
+    alt: "A colorful pastel painting of the California State Capitol in late afternoon sun. The white dome and columned portico stand in front of a large peach cloud, with the California and United States flags flying. A paved walk leads to the steps between rows of tall palms and a foreground of orange California poppies.",
+  },
+};
+
+interface Props {
+  scene?: keyof typeof SCENES;
+  caption?: string;
+  eager?: boolean;
+  sizes?: string;
+}
+
+const {
+  scene = "blue-hour",
+  caption,
+  eager = true,
+  sizes = "(min-width: 1152px) 38rem, 100vw",
+} = Astro.props;
+
+const { base, alt } = SCENES[scene];
+---
+
+<figure class="lba">
+  <picture>
+    <source type="image/webp" srcset={`${base}-960.webp 960w, ${base}.webp 1920w`} sizes={sizes} />
+    <img
+      src={`${base}.jpg`}
+      alt={alt}
+      width="1920"
+      height="1080"
+      loading={eager ? "eager" : "lazy"}
+      fetchpriority={eager ? "high" : "auto"}
+      decoding="async"
+    />
+  </picture>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .lba {
+    margin: 0;
+  }
+  .lba picture {
+    display: block;
+  }
+  .lba img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 1rem;
+    background: #232c54;
+  }
+  .lba figcaption {
+    margin-top: 0.75rem;
+    font-family: "Pereste Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: #5a6472;
+  }
+</style>

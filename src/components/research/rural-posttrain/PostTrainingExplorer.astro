@@ -318,7 +318,7 @@ const json = JSON.stringify(view).replace(/</g, "\\u003c");
 
 <Figure
   number={number}
-  title="What each training arm changes, measure by measure and reply by reply"
+  title="Outcomes and sample replies across each training arm"
   caption="Rates are the mean of two blind readers over held-out prompts, and intervals are 95% bootstrap intervals over replies. Replies use greedy decoding, are cut at 150 tokens, and are shown as generated, including their errors. They come from a research model and are not medical advice."
   hint={false}
 >
@@ -661,7 +661,7 @@ const json = JSON.stringify(view).replace(/</g, "\\u003c");
   .pte-yt,
   .pte-xt {
     position: absolute;
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     color: #5a6472;
@@ -836,10 +836,10 @@ const json = JSON.stringify(view).replace(/</g, "\\u003c");
     font-weight: 700;
   }
   .pte-grade {
-    padding: 0.2rem 0.4rem;
+    padding: 0.2rem 0.45rem;
     border-radius: 9999px;
     background: #f1f4f7;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -914,7 +914,7 @@ const json = JSON.stringify(view).replace(/</g, "\\u003c");
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     line-height: 1.45;
     color: #5a6472;
   }
@@ -986,8 +986,9 @@ const json = JSON.stringify(view).replace(/</g, "\\u003c");
   }
   .pte-card {
     padding: 1rem;
-    border: 1px solid #e3e8ef;
-    border-radius: 1rem;
+    border: 0;
+    border-radius: 0.85rem;
+    background: #f6f8fa;
   }
   .rfig .pte-card-title,
   .prose-page .rfig .pte-card-title {
@@ -1000,7 +1001,7 @@ const json = JSON.stringify(view).replace(/</g, "\\u003c");
   .rfig .pte-card-foot,
   .prose-page .rfig .pte-card-foot {
     margin-top: 0.3rem;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     line-height: 1.5;
   }
   .rfig .pte-card-foot,
@@ -1009,9 +1010,9 @@ const json = JSON.stringify(view).replace(/</g, "\\u003c");
   }
   .rfig .pte-card-flag,
   .prose-page .rfig .pte-card-flag {
-    padding: 0.55rem 0.7rem;
-    border-left: 3px solid #b4532a;
-    border-radius: 0 0.5rem 0.5rem 0;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #e3bfb0;
+    border-radius: 0.6rem;
     background: #f8eee9;
     color: #232c54;
   }

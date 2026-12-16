@@ -21,9 +21,11 @@ interface Props {
   };
   headings?: MarkdownHeading[];
   titleBreakAfter?: string;
+  backHref?: string;
+  backLabel?: string;
 }
 
-const { post, headings = [], titleBreakAfter } = Astro.props;
+const { post, headings = [], titleBreakAfter, backHref = "/research", backLabel = "Research" } = Astro.props;
 const cut = titleBreakAfter ? post.title.indexOf(titleBreakAfter) : -1;
 const titleHead = cut < 0 ? post.title : post.title.slice(0, cut + titleBreakAfter!.length);
 const titleTail = cut < 0 ? "" : post.title.slice(cut + titleBreakAfter!.length).trimStart();
@@ -38,7 +40,7 @@ const hasLinks = hasLinksSlot || links.length > 0;
 
 <header class:list={["post-hero", hasFigure && "has-figure", post.title.length > 90 && "ph-long"]}>
   <div class="ph-head">
-    <a href="/research" class="eyebrow mb-6 inline-block hover:text-brand-accent"><span aria-hidden="true">←&nbsp;</span>Research</a>
+    <a href={backHref} class="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-brand-muted hover:text-brand-ink"><span aria-hidden="true">←</span>{backLabel}</a>
     <h1>{titleHead}{titleTail && <><br />{titleTail}</>}</h1>
   </div>
   {hasFigure && (

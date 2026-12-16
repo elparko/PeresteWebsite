@@ -55,12 +55,12 @@ const { headings, rail = true, top = true } = Astro.props;
   }
 
   .post-measure {
-    max-width: 68ch;
+    max-width: 60ch;
   }
   @media (min-width: 1280px) {
     .post-measure,
     .post-wide > .prose-page {
-      max-width: 49rem;
+      max-width: 41rem;
     }
     .post-wide > .prose-page > p:not([class]),
     .post-wide > .prose-page > ul > li,
@@ -85,7 +85,7 @@ const { headings, rail = true, top = true } = Astro.props;
   .post-contents-top {
     margin: 0 auto 2.5rem;
     width: 100%;
-    max-width: 68ch;
+    max-width: 60ch;
     border-top: 1px solid theme("colors.brand.line");
     border-bottom: 1px solid theme("colors.brand.line");
   }

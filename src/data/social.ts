@@ -5,11 +5,10 @@ export interface SocialCard {
   alt: string;
 }
 
-// The lighthouse painting. Every page uses it as its link preview picture,
-// with the page's own title and description, unless the page is listed below.
+// Default link preview card for Pereste Health pages.
 const painting: SocialCard = {
   image: "/social/pereste.jpg",
-  alt: "A pastel painting of a white lighthouse above a dark-blue harbour town, a band of teal sea and a large sky with a sunlit cloud.",
+  alt: "Pereste Health link card showing the lighthouse logo, headline 'Clinical AI for rural chronic care backed by open safety research', and an evening oil painting of a distant lighthouse across sunlit water.",
 };
 
 const atlas = {
