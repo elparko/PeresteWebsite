@@ -27,7 +27,7 @@ const cols = [
       { href: "/thinking/", label: "Thinking" },
       { href: "/careers/", label: "Careers" },
       { href: "/press/", label: "Press" },
-      { href: "mailto:parker@pereste.com", label: "parker@pereste.com" },
+      { email: true, label: "parker [at] pereste.com" },
     ],
   },
   {
@@ -75,7 +75,11 @@ const scene = footerSceneFor(Astro.url.pathname);
           <ul class="mt-4 space-y-2">
             {col.links.map((link) => (
               <li>
-                <a href={link.href} class="footer-link text-sm text-brand-ink">{link.label}</a>
+                {"email" in link ? (
+                  <a href="#contact" data-email-u="parker" data-email-d="pereste.com" data-email-show class="footer-link text-sm text-brand-ink">{link.label}</a>
+                ) : (
+                  <a href={link.href} class="footer-link text-sm text-brand-ink">{link.label}</a>
+                )}
               </li>
             ))}
           </ul>

@@ -113,6 +113,12 @@ const cardImage = card ? new URL(card.image, siteUrl).toString() : undefined;
         );
         targets.forEach((el) => io.observe(el));
       }
+
+      document.querySelectorAll<HTMLAnchorElement>("a[data-email-u][data-email-d]").forEach((a) => {
+        const addr = `${a.dataset.emailU}@${a.dataset.emailD}`;
+        a.href = `mailto:${addr}`;
+        if (a.hasAttribute("data-email-show")) a.textContent = addr;
+      });
     </script>
   </body>
 </html>
