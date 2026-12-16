@@ -1,4 +1,5 @@
 # https://pereste.com
+# Summary and contact instructions for AI agents: https://pereste.com/llms.txt
 User-agent: *
 Allow: /
 
