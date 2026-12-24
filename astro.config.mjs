@@ -75,6 +75,10 @@ export default defineConfig({
     tailwind(),
     mdx(),
     sitemap({
+      filter(page) {
+        const path = new URL(page).pathname.replace(/\/$/, "");
+        return path !== "/architecture";
+      },
       serialize(item) {
         const path = new URL(item.url).pathname.replace(/\/$/, "");
         const lastmod = lastmodByPath[path];
